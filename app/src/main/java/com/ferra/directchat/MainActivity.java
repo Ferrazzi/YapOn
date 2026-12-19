@@ -589,7 +589,7 @@ public final class MainActivity extends Activity {
         LinearLayout buttons=row();TextView a=action("Condividi invito",true,this::share),b=action("Rigenera invito",false,this::rotateInvite);a.setTextSize(13);b.setTextSize(13);a.setPadding(dp(6),dp(9),dp(6),dp(9));b.setPadding(dp(6),dp(9),dp(6),dp(9));buttons.addView(a,new LinearLayout.LayoutParams(0,-2,1));horizontalGap(buttons,8);buttons.addView(b,new LinearLayout.LayoutParams(0,-2,1));layout(card,buttons,-1,-2);gap(card,9);
         layout(card,centered("Condividilo solo con una persona fidata.",11,muted,false),-1,-2);layout(body,card,-1,-2);gap(body,16);
         settingRow(body,"shield","Verifica la mia identità",Alias.shortCode(me.code),this::myIdentity);line(body);
-        gap(body,10);layout(body,centered("YapOn 3.2",12,muted,false),-1,-2);updateStatus();
+        gap(body,10);layout(body,centered("YapOn 3.3",12,muted,false),-1,-2);updateStatus();
     }
     private boolean isSettingsPage(int page){return page==SETTINGS||page==PRIVACY||page==PROTECTION||page==QUARANTINE||page==NOTIFICATIONS||page==NETWORK||page==MAPS||page==PERMISSIONS||page==ABOUT||page==BACKUP;}
     private void openSettings(){if(!isSettingsPage(screen))settingsReturn=screen;screen=SETTINGS;render();}
@@ -621,7 +621,7 @@ public final class MainActivity extends Activity {
         if(displayed!=null){final ChatStore.Contact current=displayed;sectionTitle("Chat corrente");LinearLayout chat=settingsCard(body);
             settingRow(chat,"trash","Cancella chat","Rimuovi la cronologia locale",()->deleteChat(current,false),danger);line(chat);settingRow(chat,"profile",current.isGroup()?"Abbandona gruppo":"Elimina contatto","Rimuovi la conversazione",()->deleteChat(current,true),danger);
         }
-        layout(body,centered("YapOn 3.2",12,muted,false),-1,-2);
+        layout(body,centered("YapOn 3.3",12,muted,false),-1,-2);
     }
     private void renderBackup(){
         titleBar("Backup e ripristino",()->{if(!runtime.backupBusy)settingsBack();});scrollBody(18);
@@ -798,7 +798,7 @@ public final class MainActivity extends Activity {
         if(key.equals(qrIdentity)&&!key.isEmpty())return;
         qrIdentity=key;
         if(key.isEmpty()){profileQr.setImageDrawable(null);profileQrHint.setVisibility(View.VISIBLE);profileQrHint.setText(runtime.consent?"Attendi Tor per generare il QR":"Tor sospeso");return;}
-        try{profileQr.setImageBitmap(QrCode.render(this,TorInvite.make(me,runtime.onion,runtime.inviteCap),480));profileQrHint.setVisibility(View.GONE);}catch(Exception e){qrIdentity="";profileQr.setImageDrawable(null);profileQrHint.setVisibility(View.VISIBLE);profileQrHint.setText("Invito non disponibile");}
+        try{profileQr.setImageBitmap(QrCode.render(this,TorInvite.make(me,runtime.onion,runtime.inviteCap),480));profileQrHint.setVisibility(View.GONE);}catch(Exception e){android.util.Log.e("YapOn","QR invite failed: onion="+runtime.onion+" cap="+(runtime.inviteCap!=null?runtime.inviteCap.length():"null")+" me="+(me!=null),e);qrIdentity="";profileQr.setImageDrawable(null);profileQrHint.setVisibility(View.VISIBLE);profileQrHint.setText("Invito non disponibile");}
     }
 
     private void renderChat(){

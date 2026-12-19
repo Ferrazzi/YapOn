@@ -14,7 +14,7 @@ final class QrCode {
         BitMatrix matrix=new QRCodeWriter().encode(text,BarcodeFormat.QR_CODE,size,size,hints);
         int[] pixels=new int[size*size];
         for(int y=0;y<size;y++)for(int x=0;x<size;x++)pixels[y*size+x]=matrix.get(x,y)?Color.BLACK:Color.WHITE;
-        Bitmap bitmap=Bitmap.createBitmap(pixels,size,size,Bitmap.Config.ARGB_8888);
+        Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);bitmap.setPixels(pixels,0,size,0,0,size,size);
         android.graphics.Canvas canvas=new android.graphics.Canvas(bitmap);
         android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         int half=size/12,center=size/2,pad=Math.max(2,size/100);
