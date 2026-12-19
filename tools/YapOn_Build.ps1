@@ -46,7 +46,16 @@ function Find-CompatibleJdk {
 
 function Find-ApkSigner([string]$Sdk) {
     $versions = @(Get-ChildItem -LiteralPath (Join-Path $Sdk 'build-tools') -Directory -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match '^\d+\.\d+\.\d+([string]$Root) {
+        Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } |
+        Sort-Object { [version]$_.Name } -Descending)
+    foreach ($version in $versions) {
+        $signer = Join-Path $version.FullName 'apksigner.bat'
+        if (Test-Path -LiteralPath $signer -PathType Leaf) { return $signer }
+    }
+    throw 'apksigner non trovato. Installa Android SDK Build-Tools.'
+}
+
+function Find-AndroidSdk([string]$Root) {
     $candidates = New-Object 'System.Collections.Generic.List[string]'
     $properties = Join-Path $Root 'local.properties'
     if (Test-Path -LiteralPath $properties -PathType Leaf) {
