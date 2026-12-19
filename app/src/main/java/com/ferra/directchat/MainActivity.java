@@ -741,7 +741,7 @@ public final class MainActivity extends Activity {
         if(key.equals(qrIdentity)&&!key.isEmpty())return;
         qrIdentity=key;
         if(key.isEmpty()){profileQr.setImageDrawable(null);profileQrHint.setVisibility(View.VISIBLE);profileQrHint.setText(runtime.consent?"Attendi Tor per generare il QR":"Tor sospeso");return;}
-        try{profileQr.setImageBitmap(QrCode.render(TorInvite.make(me,runtime.onion,runtime.inviteCap),480));profileQrHint.setVisibility(View.GONE);}catch(Exception e){qrIdentity="";profileQr.setImageDrawable(null);profileQrHint.setVisibility(View.VISIBLE);profileQrHint.setText("Invito non disponibile");}
+        try{profileQr.setImageBitmap(QrCode.render(this,TorInvite.make(me,runtime.onion,runtime.inviteCap),480));profileQrHint.setVisibility(View.GONE);}catch(Exception e){qrIdentity="";profileQr.setImageDrawable(null);profileQrHint.setVisibility(View.VISIBLE);profileQrHint.setText("Invito non disponibile");}
     }
 
     private void renderChat(){
@@ -1466,7 +1466,7 @@ public final class MainActivity extends Activity {
         if(!runtime.torReady||runtime.onion.isEmpty()){showError("Attendi la connessione Tor per generare l'invito.");return;}
         try{
             String invite=TorInvite.make(me,runtime.onion,runtime.inviteCap),link=InviteLink.make(invite);
-            LinearLayout card=column();card.setPadding(dp(20),dp(8),dp(20),dp(8));ImageView qr=new ImageView(this);qr.setImageBitmap(QrCode.render(invite,480));qr.setScaleType(ImageView.ScaleType.FIT_CENTER);layout(card,qr,-1,200);gap(card,5);layout(card,centered(Alias.shortCode(me.code),20,accent,true),-1,-2);gap(card,8);
+            LinearLayout card=column();card.setPadding(dp(20),dp(8),dp(20),dp(8));ImageView qr=new ImageView(this);qr.setImageBitmap(QrCode.render(this,invite,480));qr.setScaleType(ImageView.ScaleType.FIT_CENTER);layout(card,qr,-1,200);gap(card,5);layout(card,centered(Alias.shortCode(me.code),20,accent,true),-1,-2);gap(card,8);
             layout(card,label("Chi riceve il QR o il link può chiederti di chattare. Condividilo solo con una persona fidata.",13,muted,false),-1,-2);gap(card,8);
             layout(card,action("Condividi QR come immagine",true,()->externalInvite(()->shareQr(invite))),-1,-2);gap(card,8);
             layout(card,action("Condividi link",false,()->externalInvite(()->{try{startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,link),"Condividi invito"));}catch(Exception e){showError("Condivisione non disponibile.");}})),-1,-2);gap(card,8);
@@ -1477,7 +1477,7 @@ public final class MainActivity extends Activity {
     private void externalInvite(Runnable send){dialogBuilder().setTitle("Condivisione esterna").setMessage("L'app scelta potrebbe registrare l'invito e collegarlo alla tua identità. Usalo solo con un canale fidato.").setPositiveButton("Continua",(d,w)->send.run()).setNegativeButton("Annulla",null).show();}
     private void shareQr(String invite){
         File f=null;Bitmap bitmap=null;try{
-            InviteShareProvider.prune(this);f=new File(InviteShareProvider.dir(this),UUID.randomUUID()+".png");bitmap=QrCode.render(invite,720);
+            InviteShareProvider.prune(this);f=new File(InviteShareProvider.dir(this),UUID.randomUUID()+".png");bitmap=QrCode.render(this,invite,720);
             try(FileOutputStream out=new FileOutputStream(f)){if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException();}
             Uri uri=Uri.parse("content://"+getPackageName()+".invite/"+f.getName());Intent send=new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);send.setClipData(ClipData.newRawUri("Invito privato",uri));
             startActivity(Intent.createChooser(send,"Condividi QR"));
@@ -1540,9 +1540,45 @@ public final class MainActivity extends Activity {
         if(m.size>limit||isDestroyed())return;if(loadingThumbs.containsKey(cacheKey)){List<java.lang.ref.WeakReference<ImageView>> queue=loadingThumbs.get(cacheKey);if(queue.size()<16)queue.add(new java.lang.ref.WeakReference<>(view));return;}if(loadingThumbs.size()>=24)return;List<java.lang.ref.WeakReference<ImageView>> queue=new ArrayList<>();queue.add(new java.lang.ref.WeakReference<>(view));loadingThumbs.put(cacheKey,queue);media.io.execute(()->{try{byte[] data=blobs.small(m,limit);BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(data,0,data.length,o);if(o.outWidth<=0||o.outHeight<=0||(long)o.outWidth*o.outHeight>40_000_000L)return;int n=1;while(Math.max(o.outWidth,o.outHeight)/n>max*2)n*=2;o.inJustDecodeBounds=false;o.inSampleSize=n;Bitmap b=BitmapFactory.decodeByteArray(data,0,data.length,o);if(b!=null)runOnUiThread(()->{thumbs.put(cacheKey,b);for(java.lang.ref.WeakReference<ImageView> ref:queue){ImageView v=ref.get();if(v!=null)v.setImageBitmap(b);}});}catch(Exception|OutOfMemoryError ignored){}finally{runOnUiThread(()->loadingThumbs.remove(cacheKey));}});
     }
     private void refreshAvatarUi(){if(displayed==null){render();return;}if(chatTitle!=null){View head=(View)chatTitle.getParent().getParent();if(head instanceof LinearLayout){LinearLayout h=(LinearLayout)head;View old=h.getChildAt(1);if(old!=null){h.removeViewAt(1);View av=contactAvatar(displayed,15);av.setOnClickListener(v->contactDetails(displayed));h.addView(av,1,new LinearLayout.LayoutParams(dp(44),dp(44)));}}}}
+    private void renderVideoAttachment(LinearLayout card,ChatStore.Message m,int width){
+        FrameLayout frame=new FrameLayout(this);frame.setBackground(shape(0xff20252a,12));frame.setClipToOutline(true);
+        ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);frame.addView(image,new FrameLayout.LayoutParams(-1,-1));
+        Glyph play=new Glyph(this,"play",Color.WHITE);play.setBackground(shape(0x99000000,30));FrameLayout.LayoutParams center=new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.CENTER);frame.addView(play,center);
+        TextView duration=label("Video",12,Color.WHITE,true);duration.setPadding(dp(6),dp(3),dp(6),dp(3));duration.setBackground(shape(0x99000000,6));FrameLayout.LayoutParams bottom=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT);bottom.setMargins(dp(6),dp(6),dp(6),dp(6));frame.addView(duration,bottom);
+        layout(card,frame,width,Math.min(220,width*9/16));gap(card,4);layout(card,label(sizeText(m.size),11,muted,false),-2,-2);
+        String key=m.blob+":video";Bitmap cached=thumbs.get(key);if(cached!=null)image.setImageBitmap(cached);
+        if(loadingThumbs.size()<24&&!loadingThumbs.containsKey(key)){
+            List<java.lang.ref.WeakReference<ImageView>> queue=new ArrayList<>();queue.add(new java.lang.ref.WeakReference<>(image));loadingThumbs.put(key,queue);
+            media.io.execute(()->{Uri uri=null;android.media.MediaMetadataRetriever retriever=new android.media.MediaMetadataRetriever();try{
+                uri=OpenAttachmentProvider.issue(this,blobs,m.meta(),m.name,m.mime);
+                try(ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(uri,"r")){
+                    if(fd==null)return;retriever.setDataSource(fd.getFileDescriptor());
+                    String value=retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+                    long millis=value==null?0:Long.parseLong(value);
+                    Bitmap bitmap=cached==null?(Build.VERSION.SDK_INT>=27?retriever.getScaledFrameAtTime(0,android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC,480,270):null):cached;
+                    runOnUiThread(()->{if(isDestroyed())return;if(bitmap!=null){thumbs.put(key,bitmap);for(java.lang.ref.WeakReference<ImageView> ref:queue){ImageView target=ref.get();if(target!=null)target.setImageBitmap(bitmap);}}duration.setText(audioClock((int)Math.min(Integer.MAX_VALUE,millis)));});
+                }
+            }catch(Exception|OutOfMemoryError ignored){}finally{try{retriever.release();}catch(Exception ignored){}if(uri!=null)OpenAttachmentProvider.revoke(uri);runOnUiThread(()->loadingThumbs.remove(key));}});
+        }else if(loadingThumbs.containsKey(key)){List<java.lang.ref.WeakReference<ImageView>> queue=loadingThumbs.get(key);if(queue.size()<16)queue.add(new java.lang.ref.WeakReference<>(image));}
+        if(m.out&&!m.delivered&&!m.declined)renderTransferProgress(card,m,width);
+        card.setOnClickListener(v->playVideoAttachment(m));
+    }
+    private void playVideoAttachment(ChatStore.Message m){
+        if(displayed==null||!runtime.exists(displayed,m)||m.revocation!=DeleteWire.NONE)return;
+        try{
+            stopAudio();Uri uri=OpenAttachmentProvider.issue(this,blobs,m.meta(),m.name,m.mime);
+            VideoView video=new VideoView(this);FrameLayout panel=new FrameLayout(this);panel.setBackgroundColor(Color.BLACK);panel.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+            AlertDialog dialog=dialogBuilder().setTitle("Video").setView(panel).setNegativeButton("Chiudi",null).create();
+            dialog.setOnDismissListener(d->{video.stopPlayback();OpenAttachmentProvider.revoke(uri);});
+            video.setOnErrorListener((player,what,extra)->{dialog.dismiss();showError("Video non riproducibile.");return true;});
+            dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);
+            MediaController controls=new MediaController(this);controls.setAnchorView(video);video.setMediaController(controls);video.setVideoURI(uri);video.start();
+        }catch(Exception e){showError("Video non disponibile.");}
+    }
     private void renderAttachment(LinearLayout card,ChatStore.Message m){
         if(LocationPacket.MIME.equals(m.mime)){renderLocationAttachment(card,m);return;}
         int width=(int)Math.min(360,Math.max(135,(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density-50)*.70f));
+        if(AttachmentMime.resolve(m.name,m.mime).startsWith("video/")){renderVideoAttachment(card,m,width);return;}
         if(m.kind.equals("PHOTO")){ImageView iv=new ImageView(this);iv.setScaleType(ImageView.ScaleType.FIT_CENTER);iv.setAdjustViewBounds(true);iv.setMaxWidth(dp(width));iv.setMaxHeight(dp(420));iv.setMinimumHeight(dp(90));iv.setMinimumWidth(dp(Math.min(150,width)));iv.setBackground(shape(secondary,12));iv.setClipToOutline(true);layout(card,iv,-2,-2);try{loadThumb(m.meta(),FileWire.PHOTO_LIMIT,480,iv);}catch(Exception ignored){}gap(card,6);}
         LinearLayout info=row();Glyph g=new Glyph(this,m.kind.equals("AUDIO")?"play":m.kind.equals("PHOTO")?"image":"file",accent);g.setBackground(shape(m.kind.equals("AUDIO")?mint:secondary,m.kind.equals("AUDIO")?22:14));layout(info,g,42,42);horizontalGap(info,9);LinearLayout details=column();TextView name=label(m.kind.equals("PHOTO")?"Foto":m.kind.equals("AUDIO")?"Audio · "+m.name:m.name,15,ink,true);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);layout(details,name,-1,-2);
         String mediaNote=sizeText(m.size)+(m.out&&m.declined?" · Non consegnato":"");
