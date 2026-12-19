@@ -101,7 +101,10 @@ final class CallManager {
     }
     void switchCamera(){if(capturer instanceof CameraVideoCapturer)((CameraVideoCapturer)capturer).switchCamera(null);}
     private void createPeer(){
-        PeerConnection.RTCConfiguration config=new PeerConnection.RTCConfiguration(Collections.emptyList());
+        List<PeerConnection.IceServer> iceServers=new ArrayList<>();
+        iceServers.add(PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer());
+        iceServers.add(PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer());
+        PeerConnection.RTCConfiguration config=new PeerConnection.RTCConfiguration(iceServers);
         config.sdpSemantics=PeerConnection.SdpSemantics.UNIFIED_PLAN;
         config.continualGatheringPolicy=PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY;
         peer=factory.createPeerConnection(config,new PeerConnection.Observer(){
