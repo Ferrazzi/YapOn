@@ -62,14 +62,15 @@ final class ChatNotifications {
         try{manager.notify(tag,id,base(MESSAGE_CHANNEL,title,text,p).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).build());}catch(Exception ignored){}
     }
     private String tag(String code){try{return SignalCrypto.hex(SignalCrypto.sha(SignalCrypto.bytes(code)));}catch(Exception e){return "private";}}
-    void message(String code,int unread,String id,String name,String preview,boolean full){
+    void message(String code,int unread,String id,String name,String preview,boolean full,String soundUri){
         PendingIntent route=open(OPEN_CHAT,code,id);NoticeContent content=NoticeContent.build(full,unread,name,preview);
-        if(!content.preview){post(tag(code),101,content.title,content.text,route);return;}
+        if(!content.preview){Notification.Builder b=base(MESSAGE_CHANNEL,content.title,content.text,route).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true);if(soundUri!=null&&!soundUri.isEmpty())b.setSound(Uri.parse(soundUri));try{manager.notify(tag(code),101,b.build());}catch(Exception ignored){}return;}
         try{
             Notification publicVersion=base(MESSAGE_CHANNEL,"YapOn",content.generic,route).setCategory(Notification.CATEGORY_MESSAGE).build();
-            Notification n=base(PREVIEW_CHANNEL,content.title,content.text,route).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicVersion)
-                .setStyle(new Notification.BigTextStyle().bigText(content.text)).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).build();
-            manager.notify(tag(code),101,n);
+            Notification.Builder b=base(PREVIEW_CHANNEL,content.title,content.text,route).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicVersion)
+                .setStyle(new Notification.BigTextStyle().bigText(content.text)).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true);
+            if(soundUri!=null&&!soundUri.isEmpty())b.setSound(Uri.parse(soundUri));
+            manager.notify(tag(code),101,b.build());
         }catch(Exception ignored){}
     }
     void groupInvite(String code){post(tag(code),101,"YapOn","Invito a un gruppo privato",open(OPEN_CHAT,code));}

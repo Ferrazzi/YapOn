@@ -4,6 +4,8 @@ import android.app.*;
 import android.content.*;
 import android.content.res.Configuration;
 import android.graphics.*;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import java.io.*;
 import android.graphics.Typeface;
@@ -21,8 +23,8 @@ public final class MainActivity extends Activity {
     private ChatRuntime runtime;private Vault vault;private SignalCrypto me;private ChatStore store;
     private ChatStore.Contact displayed;
     private boolean running,resumed,profileDialogShowing;
-    private YapOnMenu actionMenu;private AlertDialog requestDialog;private File qrCapture;private static final int QR_IMAGE=607,QR_CAMERA=608,GALLERY_PERMISSION=609,NOTIFICATION_PERMISSION=610,AV_IMPORT=613,SETUP_NOTIFICATIONS=620,SETUP_MIC=621,SETUP_GALLERY=622,SETUP_LOCATION=623;
-    private SetupWizard setup;private boolean setupReview,setupSaving,setupPermissionPending;private EditText setupName;
+    private YapOnMenu actionMenu;private AlertDialog requestDialog;private File qrCapture;private static final int QR_IMAGE=607,QR_CAMERA=608,GALLERY_PERMISSION=609,NOTIFICATION_PERMISSION=610,AV_IMPORT=613,SETUP_NOTIFICATIONS=620,SETUP_MIC=621,SETUP_GALLERY=622,SETUP_LOCATION=623,RINGTONE_APP=640,RINGTONE_CONTACT=641;
+    private SetupWizard setup;private boolean setupReview,setupSaving,setupPermissionPending,setupChosen;private EditText setupName;
     private static final String[] SETUP_TITLES={"Il tuo profilo","Antivirus locale","La tua privacy","Permessi Android","Connettiti in privato"};
     private EditText shortCodeInput;private String shortCodeDraft="";
     private AttachmentGallery attachmentGallery;private boolean galleryPermissionPending;
@@ -41,6 +43,7 @@ public final class MainActivity extends Activity {
     private TextView connectionChip,requestBadge,introBadge;
     private ScrollView introScroll;
     private final Runnable introRefresh=()->{if(resumed&&screen==INTRODUCTIONS&&this.picker==null&&introScroll!=null)fillIntroductions();};
+    private ChatStore.Contact ringtoneContact;
     private final Map<String,String> drafts=new HashMap<>();
     private String composerContact="",playingMessage="";
     private final Map<String,Glyph> playButtons=new HashMap<>();
@@ -325,10 +328,42 @@ public final class MainActivity extends Activity {
         setup.notificationPreview=runtime.notificationPreview;setup.readReceipts=runtime.readReceipts;setup.online=runtime.shareOnline;setup.activity=runtime.shareActivity;setup.autoStart=runtime.autoStart;
         setup.screenPrivate=screenPrivate;setup.shareAvatar=runtime.shareAvatar;setup.tor=runtime.consent;render();
     }
+    private void renderSetupChoice(){
+        LinearLayout top=row();top.setPadding(dp(12),dp(2),dp(16),dp(2));
+        layout(top,mark(),38,38);horizontalGap(top,7);top.addView(label(getString(R.string.app_name),23,ink,true),new LinearLayout.LayoutParams(0,-2,1));
+        layout(root,top,-1,56);scrollBody(20);gap(body,30);
+        Glyph icon=new Glyph(this,"shield",accent);icon.setBackground(shape(mint,22));layout(body,icon,72,72);gap(body,18);
+        layout(body,label("Benvenuto in YapOn",27,ink,true),-1,-2);gap(body,8);
+        layout(body,label(getString(R.string.app_tagline),16,accent,true),-1,-2);gap(body,8);
+        layout(body,label("Crea un nuovo profilo per iniziare, oppure ripristina un backup completo da un'installazione precedente.",15,muted,false),-1,-2);gap(body,28);
+        LinearLayout card1=row();card1.setPadding(dp(16),dp(18),dp(16),dp(18));card1.setBackground(outline(surface,edge,16));
+        layout(card1,new Glyph(this,"profile",accent),40,40);horizontalGap(card1,14);
+        LinearLayout text1=column();layout(text1,label("Nuovo profilo",18,ink,true),-1,-2);layout(text1,label("Scegli un nome e configura le preferenze",13,muted,false),-1,-2);
+        card1.addView(text1,new LinearLayout.LayoutParams(0,-2,1));layout(card1,new Glyph(this,"chevron",muted),24,24);
+        card1.setOnClickListener(v->{setupChosen=true;render();});layout(body,card1,-1,-2);gap(body,12);
+        LinearLayout card2=row();card2.setPadding(dp(16),dp(18),dp(16),dp(18));card2.setBackground(outline(surface,edge,16));
+        layout(card2,new Glyph(this,"lock",accent),40,40);horizontalGap(card2,14);
+        LinearLayout text2=column();layout(text2,label("Ripristina backup",18,ink,true),-1,-2);layout(text2,label("Chat, contatti, allegati e profilo da file locale",13,muted,false),-1,-2);
+        card2.addView(text2,new LinearLayout.LayoutParams(0,-2,1));layout(card2,new Glyph(this,"chevron",muted),24,24);
+        card2.setOnClickListener(v->wizardRestore());layout(body,card2,-1,-2);gap(body,20);
+        wizardNote("info","Backup cifrato","Il backup è protetto dalla chiave del portachiavi Android. Funziona solo sulla stessa installazione e non è leggibile da altri.");
+        if(runtime.backupBusy){gap(body,16);
+            layout(body,label(runtime.backupStatus,14,ink,true),-1,-2);gap(body,6);
+            ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);bar.setProgress(runtime.backupPercent);
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));layout(body,bar,-1,8);
+        }
+    }
+    private void wizardRestore(){
+        if(runtime.backupBusy)return;
+        dialogBuilder().setTitle("Ripristina backup completo").setMessage("Seleziona il file di backup (.yapbackup). Il profilo, le chat, i contatti e gli allegati verranno ripristinati. Al termine YapOn si riavvierà.").setPositiveButton("Scegli file",(d,w)->{
+            try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_LOCAL_ONLY,true);i.setType("*/*");startActivityForResult(i,BACKUP_OPEN);}catch(Exception e){showError("Gestore dei file non disponibile.");}
+        }).setNegativeButton("Annulla",null).show();
+    }
     private void renderSetup(){
         SetupWizard w=setup;
+        if(w.step==0&&!setupReview&&!setupChosen){renderSetupChoice();return;}
         LinearLayout top=row();top.setPadding(dp(12),dp(2),dp(16),dp(2));
-        if(w.step>0||setupReview)layout(top,iconButton("back",ink,false,"Indietro",this::setupBack),42,48);
+        if(w.step>0||setupReview||setupChosen)layout(top,iconButton("back",ink,false,"Indietro",this::setupBack),42,48);
         layout(top,mark(),38,38);horizontalGap(top,7);top.addView(label(getString(R.string.app_name),23,ink,true),new LinearLayout.LayoutParams(0,-2,1));
         layout(top,label((w.step+1)+" di "+SetupWizard.PAGES,13,muted,true),-2,-2);layout(root,top,-1,56);
         LinearLayout steps=row();steps.setPadding(dp(20),0,dp(20),dp(8));
@@ -452,7 +487,7 @@ public final class MainActivity extends Activity {
     }
     private void setupBack(){
         if(setup==null||setupSaving||setupPermissionPending)return;captureSetupName();
-        if(setup.step==0){if(setupReview)cancelSetupReview();else{saveSetupDraftQuietly();finish();}return;}
+        if(setup.step==0){if(setupReview)cancelSetupReview();else if(setupChosen){setupChosen=false;render();}else{saveSetupDraftQuietly();finish();}return;}
         int old=setup.step;setup.back();if(!saveSetupDraft()){setup.step=old;return;}render();
     }
     private void cancelSetupReview(){if(setupSaving)return;setup=null;setupName=null;setupReview=false;render();handleIncomingIntent(getIntent());}
@@ -622,6 +657,7 @@ public final class MainActivity extends Activity {
         settingsHeader("Notifiche");LinearLayout c=settingsCard(body);
         settingRow(c,"chat","Contenuto notifiche",runtime.notificationPreview?"Completa · mittente e messaggio":"Privata · senza mittente né testo",this::notificationContent);line(c);
         switchRow(c,"file","Avvisi trasferimenti",runtime.transferAlerts,()->{try{runtime.setTransferAlerts(!runtime.transferAlerts);render();}catch(Exception e){showError("Impostazione non salvata.");}});line(c);
+        settingRow(c,"chat","Suono notifiche",ringtoneName(runtime.notificationSoundUri),this::pickAppNotificationSound);line(c);
         settingRow(c,"shield","Stato connessione Tor",channelStatus(ChatNotifications.SERVICE_CHANNEL)+" · gestisci nel sistema",()->notificationChannel(ChatNotifications.SERVICE_CHANNEL));line(c);
         settingRow(c,"chat","Avvisi messaggi privati",channelStatus(ChatNotifications.MESSAGE_CHANNEL),()->notificationChannel(ChatNotifications.MESSAGE_CHANNEL));line(c);
         settingRow(c,"chat","Messaggi con anteprima",channelStatus(ChatNotifications.PREVIEW_CHANNEL),()->notificationChannel(ChatNotifications.PREVIEW_CHANNEL));line(c);
@@ -755,7 +791,7 @@ public final class MainActivity extends Activity {
             if(v==messageScroll&&messageList!=null&&ob>ot&&b-t!=ob-ot&&messageList.getHeight()-(ob-ot)-messageScroll.getScrollY()<dp(50))
                 messageScroll.scrollTo(0,Math.max(0,messageList.getHeight()-messageScroll.getHeight()));
             scheduleVisibleScan();
-        });messageScroll.setBackground(new VeyloWallpaper(chatBg,night,getResources().getDisplayMetrics().density));messageList=column();messageList.setPadding(dp(12),dp(8),dp(12),dp(10));messageScroll.addView(messageList);
+        });{int wpColor=night?runtime.wallpaperDark:runtime.wallpaperLight;int wpStyle=night?runtime.wallpaperStyleDark:runtime.wallpaperStyleLight;messageScroll.setBackground(new VeyloWallpaper(wpColor!=-1?wpColor:chatBg,night,getResources().getDisplayMetrics().density,wpColor!=-1?wpStyle:VeyloWallpaper.STYLE_MESH));}messageList=column();messageList.setPadding(dp(12),dp(8),dp(12),dp(10));messageScroll.addView(messageList);
         root.addView(messageScroll,new LinearLayout.LayoutParams(-1,0,1));refreshMessages();
         final ChatStore.Contact typingContact=displayed;composerContact=displayed.code;
         dynamicComposer=new DynamicComposer(this,night,surface,ink,muted,edge,accent,primaryFill(),secondary,danger,chatBg,
@@ -780,6 +816,8 @@ public final class MainActivity extends Activity {
             settingRow(panel,"person_add","Presenta un contatto","Scegli chi fargli conoscere",()->{dialog.dismiss();presentTo(c);});line(panel);
             settingRow(panel,"contacts","Chiedi un contatto","Chiedi una presentazione",()->{dialog.dismiss();confirmAskIntro(c);});line(panel);
         }
+        String contactSoundLabel=c.notificationSound.isEmpty()||"default".equals(c.notificationSound)?"Predefinito app":ringtoneName(c.notificationSound);
+        settingRow(panel,"chat","Suono notifiche",contactSoundLabel,()->{dialog.dismiss();ringtoneContact=c;pickContactNotificationSound(c);});line(panel);
         settingRow(panel,"trash","Cancella chat","Elimina cronologia locale",()->{dialog.dismiss();deleteChat(c,false);},danger);line(panel);
         settingRow(panel,"profile","Elimina contatto","Rimuovi dalla rubrica YapOn",()->{dialog.dismiss();deleteChat(c,true);},danger);dialog.show();
     }
@@ -885,6 +923,14 @@ public final class MainActivity extends Activity {
         if(m.ownReaction>0)layout(panel,action("Rimuovi reazione",false,()->{d.dismiss();selectedAction(()->runtime.react(c,m,0));}),-1,-2);
         d.show();
     }
+    private void editMessage(ChatStore.Contact c,ChatStore.Message m){
+        if(!runtime.exists(c,m)||!m.out||m.attachment()||m.revocation!=DeleteWire.NONE)return;
+        EditText input=new EditText(this);input.setText(m.text);input.setTextColor(ink);input.setTextSize(16);input.setPadding(dp(16),dp(12),dp(16),dp(12));input.setSelection(m.text.length());
+        AlertDialog d=dialogBuilder().setTitle("Modifica messaggio").setView(input).setPositiveButton("Salva",(x,y)->{
+            String newText=input.getText().toString().trim();if(newText.isEmpty()||newText.equals(m.text))return;
+            m.text=newText;if(!persist()){showError("Modifica non salvata.");return;}refreshMessages();
+        }).setNegativeButton("Annulla",null).create();d.show();
+    }
     private boolean allQueued(List<ChatStore.Message> list){if(list.isEmpty())return false;for(ChatStore.Message m:list)if(!ChatRuntime.pendingSend(m))return false;return true;}
     private boolean allPendingDeletion(ChatStore.Contact c,List<ChatStore.Message> list){if(list.isEmpty())return false;for(ChatStore.Message m:list)if(!m.out||m.revocation==DeleteWire.NONE||!ChatRuntime.pendingDeletion(c,m.id))return false;return true;}
     private boolean anyRemoteDelete(ChatStore.Contact c,List<ChatStore.Message> list){for(ChatStore.Message m:list)if(ChatRuntime.needsRemoteDelete(c,m))return true;return false;}
@@ -920,6 +966,7 @@ public final class MainActivity extends Activity {
         if(list.size()==1){
             if(m.revocation==DeleteWire.NONE){
                 menu.add("smile","Reagisci",validSelection(c,list,()->moreReactions(c,m)));
+                if(m.out&&!m.attachment())menu.add("edit","Modifica",validSelection(c,list,()->selectedAction(()->editMessage(c,m))));
                 if(m.out&&m.attachment()&&!m.delivered)menu.add("refresh","Riprova invio",validSelection(c,list,()->selectedAction(()->{runtime.retryTransfer(c,m);if(!runtime.consent)askConsent();else ensureService();})));
                 else if(m.out&&m.declined)menu.add("refresh","Riprova invio",validSelection(c,list,()->selectedAction(()->{if(!runtime.exists(c,m))return;if(c.isGroup()){runtime.retryGroupMessage(c,m);return;}m.declined=false;m.sent=false;if(!persist())m.declined=true;else{flush();refreshMessages();}})));
             }
@@ -1448,7 +1495,8 @@ public final class MainActivity extends Activity {
         YapOnMenu menu=newActionMenu();
         if(c.isGroup()){
             menu.add("info","Info gruppo",validContact(c,()->groupDetails(c)))
-                .add("refresh","Riprova Tor",validContact(c,()->runtime.retry(c))).divider()
+                .add("refresh","Riprova Tor",validContact(c,()->runtime.retry(c)))
+                .add("image","Sfondo chat",this::wallpaperPicker).divider()
                 .danger("trash","Cancella chat",validContact(c,()->deleteChat(c,false)))
                 .danger("exit","Abbandona gruppo",validContact(c,()->leaveGroup(c)));
         }else{
@@ -1456,11 +1504,67 @@ public final class MainActivity extends Activity {
                 .add("info","Dettagli connessione",validContact(c,()->connectionDiagnostics(c)))
                 .add("shield","Verifica identità",validContact(c,()->showIdentity(c)));
             if(runtime.directIntroPeer(c))menu.divider().add("person_add","Presenta un contatto",validContact(c,()->presentTo(c))).add("contacts","Chiedi un contatto",validContact(c,()->confirmAskIntro(c)));
-            menu.divider()
+            menu.divider().add("image","Sfondo chat",this::wallpaperPicker)
                 .danger("trash","Cancella chat",validContact(c,()->deleteChat(c,false)))
                 .danger("person_remove","Elimina contatto",validContact(c,()->deleteChat(c,true)));
         }
         menu.show(anchor);
+    }
+    private String ringtoneName(String uri){
+        if(uri==null||uri.isEmpty())return "Predefinito Android";
+        try{Ringtone r=RingtoneManager.getRingtone(this,Uri.parse(uri));if(r!=null){String n=r.getTitle(this);r.stop();return n;}}catch(Exception ignored){}
+        return "Personalizzato";
+    }
+    private void pickAppNotificationSound(){
+        Intent i=new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);i.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE,RingtoneManager.TYPE_NOTIFICATION);
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE,"Suono notifiche");i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT,true);i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT,true);
+        if(!runtime.notificationSoundUri.isEmpty())i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,Uri.parse(runtime.notificationSoundUri));
+        else i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,android.provider.Settings.System.DEFAULT_NOTIFICATION_URI);
+        try{startActivityForResult(i,RINGTONE_APP);}catch(Exception e){showError("Selettore suoni non disponibile.");}
+    }
+    private void pickContactNotificationSound(ChatStore.Contact c){
+        Intent i=new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);i.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE,RingtoneManager.TYPE_NOTIFICATION);
+        i.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE,"Suono per "+c.name);i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT,true);i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT,true);
+        String existing=c.notificationSound.isEmpty()||"default".equals(c.notificationSound)?runtime.notificationSoundUri:c.notificationSound;
+        if(!existing.isEmpty())i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,Uri.parse(existing));
+        else i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,android.provider.Settings.System.DEFAULT_NOTIFICATION_URI);
+        try{startActivityForResult(i,RINGTONE_CONTACT);}catch(Exception e){showError("Selettore suoni non disponibile.");}
+    }
+    private void wallpaperPicker(){
+        boolean dark=night;
+        int current=dark?runtime.wallpaperDark:runtime.wallpaperLight;
+        int currentStyle=dark?runtime.wallpaperStyleDark:runtime.wallpaperStyleLight;
+        int[] colors={hex("#142832"),hex("#1B2838"),hex("#1A2E1A"),hex("#2C1A2E"),hex("#1A1A2E"),hex("#2E2A1A"),hex("#DFEDEE"),hex("#E8E0D0"),hex("#D0E8D6"),hex("#E0D0E8"),hex("#D0D8E8"),hex("#E8E4D0")};
+        String[] names={"Teal scuro","Blu scuro","Verde scuro","Viola scuro","Notte","Ambra scuro","Azzurro","Crema","Menta","Lavanda","Cielo","Sabbia"};
+        LinearLayout panel=column();panel.setPadding(dp(16),dp(8),dp(16),dp(8));
+        layout(panel,label(dark?"Tema scuro":"Tema chiaro",13,muted,false),-1,-2);gap(panel,10);
+        LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);
+        for(int row=0;row<colors.length;row+=4){
+            LinearLayout r=row();
+            for(int col=0;col<4&&row+col<colors.length;col++){
+                final int color=colors[row+col];
+                FrameLayout cell=new FrameLayout(this);cell.setBackground(shape(color,12));
+                if(color==current){TextView check=centered("✓",16,Color.WHITE,true);check.setGravity(Gravity.CENTER);cell.addView(check,new FrameLayout.LayoutParams(-1,-1));}
+                cell.setOnClickListener(v->{try{runtime.setWallpaper(dark,color,currentStyle);render();}catch(Exception e){showError("Non salvato.");}});
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));r.addView(cell,lp);
+            }
+            layout(grid,r,-1,-2);
+        }
+        layout(panel,grid,-1,-2);gap(panel,12);
+        layout(panel,label("Stile",13,accent,true),-1,-2);gap(panel,6);
+        String[] styleNames={"Reticolo","Tinta unita","Puntini","Onde"};
+        int[] styles={VeyloWallpaper.STYLE_MESH,VeyloWallpaper.STYLE_SOLID,VeyloWallpaper.STYLE_DOTS,VeyloWallpaper.STYLE_WAVES};
+        LinearLayout styleRow=row();
+        for(int i=0;i<styles.length;i++){
+            final int s=styles[i];
+            TextView btn=label(styleNames[i],13,s==currentStyle?accentText:ink,true);btn.setGravity(Gravity.CENTER);btn.setPadding(dp(10),dp(8),dp(10),dp(8));
+            btn.setBackground(shape(s==currentStyle?accent:edge,10));
+            btn.setOnClickListener(v->{try{int c2=dark?runtime.wallpaperDark:runtime.wallpaperLight;runtime.setWallpaper(dark,c2!=-1?c2:chatBg,s);render();}catch(Exception e){showError("Non salvato.");}});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(3),0,dp(3),0);styleRow.addView(btn,lp);
+        }
+        layout(panel,styleRow,-1,-2);gap(panel,12);
+        layout(panel,action("Ripristina predefinito",false,()->{try{runtime.resetWallpaper(dark);render();}catch(Exception e){showError("Non salvato.");}}),-1,-2);
+        dialogBuilder().setTitle("Sfondo chat").setView(panel).setPositiveButton("Chiudi",null).show();
     }
     private void share(){
         if(!runtime.torReady||runtime.onion.isEmpty()){showError("Attendi la connessione Tor per generare l'invito.");return;}
@@ -1489,7 +1593,7 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){if(runtime!=null&&runtime.backupBusy)return;if(media!=null&&media.isRecording()){media.finishRecord(false);return;}if(dynamicComposer!=null&&dynamicComposer.isEmojiOpen()){dynamicComposer.closeEmoji(false);return;}if(setup!=null){setupBack();return;}if(!selectedIds.isEmpty()){clearSelection();return;}if(picker!=null){finishPicker();return;}if(screen==INTRODUCTIONS){backIntroductions();return;}if(screen==OUTBOX){backOutbox();return;}if(isSettingsPage(screen)){settingsBack();return;}if(screen==ADD){screen=previousScreen==screen?CHATS:previousScreen;render();return;}if(displayed!=null){leaveChat();return;}if(screen!=CHATS){contactFilter="";screen=CHATS;render();return;}super.onBackPressed();}
 
     @Override protected void onSaveInstanceState(Bundle b){saveSetupDraftQuietly();super.onSaveInstanceState(b);if(media!=null)media.save(b);if(qrCapture!=null)b.putString("qrCapture",qrCapture.getName());if(displayed!=null)b.putString("displayedContact",displayed.code);b.putInt("screen",screen);b.putInt("previousScreen",previousScreen);b.putInt("settingsReturn",settingsReturn);b.putInt("introReturn",introReturn);}
-    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==BACKUP_CREATE||request==BACKUP_OPEN){if(result==RESULT_OK&&data!=null&&data.getData()!=null){if(!LocalBackup.isLocalDocument(this,data.getData())){showError("Scegli una cartella locale del dispositivo (Memoria interna o Download).");return;}screen=BACKUP;render();runtime.startBackup(data.getData(),request==BACKUP_OPEN);updateBackupUi();}return;}if(runtime.backupBusy)return;if(request==AV_IMPORT){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))runtime.protection.importPack(this,data.getData(),msg->{if(!isFinishing()&&!isDestroyed()){showError(msg);if(screen==PROTECTION)render();}});return;}if(request==QR_CAMERA){File f=qrCapture;qrCapture=null;if(f==null)return;revokeUriPermission(Uri.parse("content://"+getPackageName()+".capture/"+f.getName()),Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if(result==RESULT_OK)decodeQr(()->new FileInputStream(f),f::delete);else f.delete();return;}if(request==QR_IMAGE){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme())){Uri u=data.getData();decodeQr(()->getContentResolver().openInputStream(u),null);}return;}if(media!=null)media.result(request,result,data);}
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==BACKUP_CREATE||request==BACKUP_OPEN){if(result==RESULT_OK&&data!=null&&data.getData()!=null){if(!LocalBackup.isLocalDocument(this,data.getData())){showError("Scegli una cartella locale del dispositivo (Memoria interna o Download).");return;}if(setup!=null&&!setupChosen&&request==BACKUP_OPEN){runtime.startBackup(data.getData(),true);render();return;}screen=BACKUP;render();runtime.startBackup(data.getData(),request==BACKUP_OPEN);updateBackupUi();}return;}if(runtime.backupBusy)return;if(request==AV_IMPORT){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))runtime.protection.importPack(this,data.getData(),msg->{if(!isFinishing()&&!isDestroyed()){showError(msg);if(screen==PROTECTION)render();}});return;}if(request==QR_CAMERA){File f=qrCapture;qrCapture=null;if(f==null)return;revokeUriPermission(Uri.parse("content://"+getPackageName()+".capture/"+f.getName()),Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if(result==RESULT_OK)decodeQr(()->new FileInputStream(f),f::delete);else f.delete();return;}if(request==QR_IMAGE){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme())){Uri u=data.getData();decodeQr(()->getContentResolver().openInputStream(u),null);}return;}if(request==RINGTONE_APP||request==RINGTONE_CONTACT){if(result==RESULT_OK&&data!=null){Uri uri=data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);String s=uri!=null?uri.toString():"";try{if(request==RINGTONE_APP)runtime.setNotificationSound(s);else if(ringtoneContact!=null)runtime.setContactNotificationSound(ringtoneContact,s.isEmpty()?"default":s);}catch(Exception e){showError("Non salvato.");}ringtoneContact=null;if(screen==NOTIFICATIONS)render();}return;}if(media!=null)media.result(request,result,data);}
     @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){super.onRequestPermissionsResult(code,p,result);if(code>=SETUP_NOTIFICATIONS&&code<=SETUP_LOCATION){setupPermissionPending=false;if(setup!=null&&!isFinishing()&&!isDestroyed())render();return;}if(code==NOTIFICATION_PERMISSION){return;}if(code==GALLERY_PERMISSION){galleryPermissionPending=false;if(attachmentGallery!=null&&running)attachmentGallery.resumeGallery();return;}if(media!=null)media.permission(code);}
     private static String sizeText(long n){return n>=1048576?String.format(Locale.ITALIAN,"%.1f MB",n/1048576d):n>=1024?String.format(Locale.ITALIAN,"%.0f KB",n/1024d):n+" B";}
     private void chooseAvatar(String code,String purpose){

@@ -82,6 +82,8 @@ final class ChatRuntime implements MediaActions.Host {
     private String typingScope="",recordScope="";private long typedAt=-1;
     String profileName="",onion="",inviteCap="",status="Tor sospeso";
     BlobStore.Meta ownAvatar;
+    int wallpaperLight=-1,wallpaperDark=-1,wallpaperStyleLight,wallpaperStyleDark;
+    String notificationSoundUri="";
     private long restartAt;
     static final class Request {
         final String code,onion,name,cap;final long time;
@@ -97,6 +99,11 @@ final class ChatRuntime implements MediaActions.Host {
         profileConfirmed=flag("tor6_profile_confirmed",false);consent=flag("tor6_enabled",true);shareAvatar=flag("tor6_share_avatar",false);readReceipts=flag("tor11_read_receipts",true);shareOnline=flag("tor11_online",true);notificationPreview=flag("notification_preview",false);backgroundPull=flag("tor26_background_pull",true);autoStart=flag("tor30_autostart",true);shareActivity=flag("tor28_activity",false);transferAlerts=flag("tor28_transfer_alerts",true);
         byte[] cap=vault.get("tor6_capability");if(cap==null){cap=SignalCrypto.random(32);vault.put("tor6_capability",cap);}inviteCap=SignalCrypto.hex(cap);Arrays.fill(cap,(byte)0);
         pruneMedia();LocalBackup.cleanOld(c,blobs.root);notices=new ChatNotifications(c);loadRequests();intros=IntroBook.decode(vault.get("veylo15_introductions"));expireIntros();restoreGroupRoutes();
+        byte[] wl=vault.get("wallpaper_light");if(wl!=null&&wl.length==4)wallpaperLight=((wl[0]&0xff)<<24)|((wl[1]&0xff)<<16)|((wl[2]&0xff)<<8)|(wl[3]&0xff);
+        byte[] wd=vault.get("wallpaper_dark");if(wd!=null&&wd.length==4)wallpaperDark=((wd[0]&0xff)<<24)|((wd[1]&0xff)<<16)|((wd[2]&0xff)<<8)|(wd[3]&0xff);
+        byte[] wsl=vault.get("wallpaper_style_light");wallpaperStyleLight=wsl!=null&&wsl.length==1?wsl[0]&0xff:0;
+        byte[] wsd=vault.get("wallpaper_style_dark");wallpaperStyleDark=wsd!=null&&wsd.length==1?wsd[0]&0xff:0;
+        byte[] ns=vault.get("notification_sound");if(ns!=null)notificationSoundUri=new String(ns,StandardCharsets.UTF_8);
         // No long-term document grants are part of the chat database. Clean up grants left after a process kill.
         for(android.content.UriPermission grant:c.getContentResolver().getPersistedUriPermissions())try{if(grant.isReadPermission())c.getContentResolver().releasePersistableUriPermission(grant.getUri(),android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
 
@@ -130,7 +137,7 @@ final class ChatRuntime implements MediaActions.Host {
     }
     boolean startBackup(android.net.Uri uri,boolean restore){
         if(backupBusy||externalImports>0||MediaActions.importsPending()||!upgrading.isEmpty()){error("Attendi il completamento della preparazione degli allegati.");return false;}
-        if(!LocalBackup.isLocalDocument(context,uri)||!profileConfirmed)return false;
+        if(!LocalBackup.isLocalDocument(context,uri)||(!restore&&!profileConfirmed))return false;
         backupBusy=true;backupPercent=0;backupStatus=restore?"Verifica del backup…":"Preparazione del backup…";
         boolean wasRunning=running;deactivate();changedState();
         final java.util.Map<String,byte[]> saved;
@@ -216,6 +223,18 @@ final class ChatRuntime implements MediaActions.Host {
         changedState();
     }
     void setTransferAlerts(boolean enabled)throws Exception{vault.put("tor28_transfer_alerts",flagByte(enabled));transferAlerts=enabled;if(!enabled)notices.clearTransferAlerts();changedState();}
+    void setWallpaper(boolean dark,int color,int style)throws Exception{
+        byte[] c=new byte[]{(byte)(color>>24),(byte)(color>>16),(byte)(color>>8),(byte)color};
+        vault.put(dark?"wallpaper_dark":"wallpaper_light",c);vault.put(dark?"wallpaper_style_dark":"wallpaper_style_light",new byte[]{(byte)style});
+        if(dark){wallpaperDark=color;wallpaperStyleDark=style;}else{wallpaperLight=color;wallpaperStyleLight=style;}changedState();
+    }
+    void resetWallpaper(boolean dark)throws Exception{
+        java.util.Map<String,byte[]> m=new java.util.HashMap<>();m.put(dark?"wallpaper_dark":"wallpaper_light",new byte[0]);m.put(dark?"wallpaper_style_dark":"wallpaper_style_light",new byte[0]);vault.putAll(m);
+        if(dark){wallpaperDark=-1;wallpaperStyleDark=0;}else{wallpaperLight=-1;wallpaperStyleLight=0;}changedState();
+    }
+    void setNotificationSound(String uri)throws Exception{vault.put("notification_sound",SignalCrypto.bytes(uri));notificationSoundUri=uri;changedState();}
+    void setContactNotificationSound(ChatStore.Contact c,String uri)throws Exception{c.notificationSound=uri;if(!persist())throw new IllegalStateException();changedState();}
+    String effectiveSound(ChatStore.Contact c){if(!c.notificationSound.isEmpty()&&!"default".equals(c.notificationSound))return c.notificationSound;return notificationSoundUri;}
     void transferNotice(String code,boolean ok){if(transferAlerts)notices.transfer(code,ok);}
     void typing(ChatStore.Contact c,boolean nonempty){
         if(c==null||!shareActivity||!reading(c)||store.find(c.code)!=c)return;
@@ -313,7 +332,7 @@ final class ChatRuntime implements MediaActions.Host {
     private void notifyUnread(ChatStore.Contact c){
         ChatStore.Message latest=null;for(int i=c.messages.size()-1;i>=0;i--){ChatStore.Message m=c.messages.get(i);if(!m.out&&!m.seen&&m.revocation==DeleteWire.NONE){latest=m;break;}}
         if(latest==null||reading(c)){notices.clearMessage(c.code);return;}
-        notices.message(c.code,c.unread,latest.id,c.isGroup()?groupPerson(c,latest.author)+" · "+c.name:c.name,latest.preview(),notificationPreview);
+        notices.message(c.code,c.unread,latest.id,c.isGroup()?groupPerson(c,latest.author)+" · "+c.name:c.name,latest.preview(),notificationPreview,effectiveSound(c));
     }
     void setNotificationPreview(boolean enabled)throws Exception{
         vault.put("notification_preview",new byte[]{(byte)(enabled?1:0)});notificationPreview=enabled;
