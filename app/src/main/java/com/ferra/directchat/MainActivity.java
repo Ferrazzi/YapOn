@@ -24,7 +24,7 @@ public final class MainActivity extends Activity {
     private ChatStore.Contact displayed;
     private boolean running,resumed,profileDialogShowing;
     private YapOnMenu actionMenu;private AlertDialog requestDialog;private File qrCapture;private static final int QR_IMAGE=607,QR_CAMERA=608,GALLERY_PERMISSION=609,NOTIFICATION_PERMISSION=610,AV_IMPORT=613,SETUP_NOTIFICATIONS=620,SETUP_MIC=621,SETUP_GALLERY=622,SETUP_LOCATION=623,RINGTONE_APP=640,RINGTONE_CONTACT=641;
-    private SetupWizard setup;private boolean setupReview,setupSaving,setupPermissionPending,setupChosen;private EditText setupName;
+    private SetupWizard setup;private boolean setupReview,setupSaving,setupPermissionPending,setupChosen,wizardRestoring;private String wizardRestoreError;private EditText setupName;
     private static final String[] SETUP_TITLES={"Il tuo profilo","Antivirus locale","La tua privacy","Permessi Android","Connettiti in privato"};
     private EditText shortCodeInput;private String shortCodeDraft="";
     private AttachmentGallery attachmentGallery;private boolean galleryPermissionPending;
@@ -77,7 +77,7 @@ public final class MainActivity extends Activity {
     private final Map<String,List<java.lang.ref.WeakReference<ImageView>>> loadingThumbs=new HashMap<>();
 
     private final ChatRuntime.Observer observer=new ChatRuntime.Observer(){
-        public void state(){if(resumed){updateStatus();if(screen==BACKUP)updateBackupUi();}}
+        public void state(){if(resumed){updateStatus();if(screen==BACKUP)updateBackupUi();if(wizardRestoring){if(!runtime.backupBusy&&!runtime.backupRestart&&wizardRestoreError==null&&!runtime.backupStatus.isEmpty())wizardRestoreError=runtime.backupStatus;render();}}}
         public void changed(ChatStore.Contact c,boolean avatar){
             if(!resumed||setup!=null)return;
             if(screen==OUTBOX&&picker==null){timer.removeCallbacks(outboxRefresh);timer.postDelayed(outboxRefresh,100);updateStatus();return;}
@@ -329,6 +329,7 @@ public final class MainActivity extends Activity {
         setup.screenPrivate=screenPrivate;setup.shareAvatar=runtime.shareAvatar;setup.tor=runtime.consent;render();
     }
     private void renderSetupChoice(){
+        if(wizardRestoring){renderWizardRestore();return;}
         LinearLayout top=row();top.setPadding(dp(12),dp(2),dp(16),dp(2));
         layout(top,mark(),38,38);horizontalGap(top,7);top.addView(label(getString(R.string.app_name),23,ink,true),new LinearLayout.LayoutParams(0,-2,1));
         layout(root,top,-1,56);scrollBody(20);gap(body,30);
@@ -345,19 +346,39 @@ public final class MainActivity extends Activity {
         layout(card2,new Glyph(this,"lock",accent),40,40);horizontalGap(card2,14);
         LinearLayout text2=column();layout(text2,label("Ripristina backup",18,ink,true),-1,-2);layout(text2,label("Chat, contatti, allegati e profilo da file locale",13,muted,false),-1,-2);
         card2.addView(text2,new LinearLayout.LayoutParams(0,-2,1));layout(card2,new Glyph(this,"chevron",muted),24,24);
-        card2.setOnClickListener(v->wizardRestore());layout(body,card2,-1,-2);gap(body,20);
+        card2.setOnClickListener(v->wizardPickBackup());layout(body,card2,-1,-2);gap(body,20);
         wizardNote("info","Backup cifrato","Il backup è protetto dalla chiave del portachiavi Android. Funziona solo sulla stessa installazione e non è leggibile da altri.");
-        if(runtime.backupBusy){gap(body,16);
-            layout(body,label(runtime.backupStatus,14,ink,true),-1,-2);gap(body,6);
+    }
+    private void renderWizardRestore(){
+        LinearLayout top=row();top.setPadding(dp(12),dp(2),dp(16),dp(2));
+        if(!runtime.backupBusy&&!runtime.backupRestart)layout(top,iconButton("back",ink,false,"Indietro",()->{wizardRestoring=false;wizardRestoreError=null;render();}),42,48);
+        layout(top,mark(),38,38);horizontalGap(top,7);top.addView(label(getString(R.string.app_name),23,ink,true),new LinearLayout.LayoutParams(0,-2,1));
+        layout(root,top,-1,56);scrollBody(20);gap(body,40);
+        boolean failed=wizardRestoreError!=null;boolean success=runtime.backupRestart;boolean busy=runtime.backupBusy;
+        String glyph=success?"shield":failed?"info":"lock";int iconColor=success?accent:failed?danger:accent;int iconBg=success?mint:failed?hex(night?"#3D1A1A":"#FDEAEA"):mint;
+        Glyph g=new Glyph(this,glyph,iconColor);g.setBackground(shape(iconBg,22));layout(body,g,72,72);gap(body,20);
+        if(success){
+            layout(body,centered("Ripristino completato",24,accent,true),-1,-2);gap(body,10);
+            layout(body,centered("Chat, contatti, allegati e profilo ripristinati con successo.",15,muted,false),-1,-2);gap(body,24);
+            layout(body,centered("YapOn si riavvierà automaticamente.",14,ink,true),-1,-2);
+        }else if(failed){
+            layout(body,centered("Ripristino non riuscito",24,danger,true),-1,-2);gap(body,12);
+            TextView err=label(wizardRestoreError,15,danger,false);err.setGravity(Gravity.CENTER);err.setPadding(dp(16),dp(14),dp(16),dp(14));err.setBackground(shape(hex(night?"#3D1A1A":"#FDEAEA"),14));layout(body,err,-1,-2);gap(body,20);
+            layout(body,centered("I dati attuali non sono stati modificati.",14,muted,false),-1,-2);gap(body,24);
+            layout(body,action("Riprova con un altro file",false,this::wizardPickBackup),-1,50);gap(body,10);
+            layout(body,action("Torna indietro",false,()->{wizardRestoring=false;wizardRestoreError=null;render();}),-1,46);
+        }else if(busy){
+            layout(body,centered("Ripristino in corso",24,ink,true),-1,-2);gap(body,12);
+            layout(body,centered(runtime.backupStatus,15,muted,false),-1,-2);gap(body,16);
             ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);bar.setProgress(runtime.backupPercent);
-            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));layout(body,bar,-1,8);
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));layout(body,bar,-1,10);gap(body,8);
+            layout(body,centered(runtime.backupPercent+"%",14,accent,true),-1,-2);gap(body,20);
+            wizardNote("lock","Non chiudere l'app","Il ripristino potrebbe richiedere diversi minuti a seconda della dimensione del backup.");
         }
     }
-    private void wizardRestore(){
+    private void wizardPickBackup(){
         if(runtime.backupBusy)return;
-        dialogBuilder().setTitle("Ripristina backup completo").setMessage("Seleziona il file di backup (.yapbackup). Il profilo, le chat, i contatti e gli allegati verranno ripristinati. Al termine YapOn si riavvierà.").setPositiveButton("Scegli file",(d,w)->{
-            try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_LOCAL_ONLY,true);i.setType("*/*");startActivityForResult(i,BACKUP_OPEN);}catch(Exception e){showError("Gestore dei file non disponibile.");}
-        }).setNegativeButton("Annulla",null).show();
+        try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_LOCAL_ONLY,true);i.setType("*/*");startActivityForResult(i,BACKUP_OPEN);}catch(Exception e){showError("Gestore dei file non disponibile.");}
     }
     private void renderSetup(){
         SetupWizard w=setup;
@@ -1593,7 +1614,7 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){if(runtime!=null&&runtime.backupBusy)return;if(media!=null&&media.isRecording()){media.finishRecord(false);return;}if(dynamicComposer!=null&&dynamicComposer.isEmojiOpen()){dynamicComposer.closeEmoji(false);return;}if(setup!=null){setupBack();return;}if(!selectedIds.isEmpty()){clearSelection();return;}if(picker!=null){finishPicker();return;}if(screen==INTRODUCTIONS){backIntroductions();return;}if(screen==OUTBOX){backOutbox();return;}if(isSettingsPage(screen)){settingsBack();return;}if(screen==ADD){screen=previousScreen==screen?CHATS:previousScreen;render();return;}if(displayed!=null){leaveChat();return;}if(screen!=CHATS){contactFilter="";screen=CHATS;render();return;}super.onBackPressed();}
 
     @Override protected void onSaveInstanceState(Bundle b){saveSetupDraftQuietly();super.onSaveInstanceState(b);if(media!=null)media.save(b);if(qrCapture!=null)b.putString("qrCapture",qrCapture.getName());if(displayed!=null)b.putString("displayedContact",displayed.code);b.putInt("screen",screen);b.putInt("previousScreen",previousScreen);b.putInt("settingsReturn",settingsReturn);b.putInt("introReturn",introReturn);}
-    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==BACKUP_CREATE||request==BACKUP_OPEN){if(result==RESULT_OK&&data!=null&&data.getData()!=null){if(!LocalBackup.isLocalDocument(this,data.getData())){showError("Scegli una cartella locale del dispositivo (Memoria interna o Download).");return;}if(setup!=null&&!setupChosen&&request==BACKUP_OPEN){runtime.startBackup(data.getData(),true);render();return;}screen=BACKUP;render();runtime.startBackup(data.getData(),request==BACKUP_OPEN);updateBackupUi();}return;}if(runtime.backupBusy)return;if(request==AV_IMPORT){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))runtime.protection.importPack(this,data.getData(),msg->{if(!isFinishing()&&!isDestroyed()){showError(msg);if(screen==PROTECTION)render();}});return;}if(request==QR_CAMERA){File f=qrCapture;qrCapture=null;if(f==null)return;revokeUriPermission(Uri.parse("content://"+getPackageName()+".capture/"+f.getName()),Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if(result==RESULT_OK)decodeQr(()->new FileInputStream(f),f::delete);else f.delete();return;}if(request==QR_IMAGE){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme())){Uri u=data.getData();decodeQr(()->getContentResolver().openInputStream(u),null);}return;}if(request==RINGTONE_APP||request==RINGTONE_CONTACT){if(result==RESULT_OK&&data!=null){Uri uri=data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);String s=uri!=null?uri.toString():"";try{if(request==RINGTONE_APP)runtime.setNotificationSound(s);else if(ringtoneContact!=null)runtime.setContactNotificationSound(ringtoneContact,s.isEmpty()?"default":s);}catch(Exception e){showError("Non salvato.");}ringtoneContact=null;if(screen==NOTIFICATIONS)render();}return;}if(media!=null)media.result(request,result,data);}
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==BACKUP_CREATE||request==BACKUP_OPEN){if(result==RESULT_OK&&data!=null&&data.getData()!=null){if(!LocalBackup.isLocalDocument(this,data.getData())){showError("Scegli una cartella locale del dispositivo (Memoria interna o Download).");return;}if(setup!=null&&!setupChosen&&request==BACKUP_OPEN){wizardRestoring=true;wizardRestoreError=null;if(!runtime.startBackup(data.getData(),true)){wizardRestoreError="File non valido o non leggibile. Verifica che il file sia un backup YapOn della stessa installazione.";}render();return;}screen=BACKUP;render();runtime.startBackup(data.getData(),request==BACKUP_OPEN);updateBackupUi();}return;}if(runtime.backupBusy)return;if(request==AV_IMPORT){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))runtime.protection.importPack(this,data.getData(),msg->{if(!isFinishing()&&!isDestroyed()){showError(msg);if(screen==PROTECTION)render();}});return;}if(request==QR_CAMERA){File f=qrCapture;qrCapture=null;if(f==null)return;revokeUriPermission(Uri.parse("content://"+getPackageName()+".capture/"+f.getName()),Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if(result==RESULT_OK)decodeQr(()->new FileInputStream(f),f::delete);else f.delete();return;}if(request==QR_IMAGE){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme())){Uri u=data.getData();decodeQr(()->getContentResolver().openInputStream(u),null);}return;}if(request==RINGTONE_APP||request==RINGTONE_CONTACT){if(result==RESULT_OK&&data!=null){Uri uri=data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);String s=uri!=null?uri.toString():"";try{if(request==RINGTONE_APP)runtime.setNotificationSound(s);else if(ringtoneContact!=null)runtime.setContactNotificationSound(ringtoneContact,s.isEmpty()?"default":s);}catch(Exception e){showError("Non salvato.");}ringtoneContact=null;if(screen==NOTIFICATIONS)render();}return;}if(media!=null)media.result(request,result,data);}
     @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){super.onRequestPermissionsResult(code,p,result);if(code>=SETUP_NOTIFICATIONS&&code<=SETUP_LOCATION){setupPermissionPending=false;if(setup!=null&&!isFinishing()&&!isDestroyed())render();return;}if(code==NOTIFICATION_PERMISSION){return;}if(code==GALLERY_PERMISSION){galleryPermissionPending=false;if(attachmentGallery!=null&&running)attachmentGallery.resumeGallery();return;}if(media!=null)media.permission(code);}
     private static String sizeText(long n){return n>=1048576?String.format(Locale.ITALIAN,"%.1f MB",n/1048576d):n>=1024?String.format(Locale.ITALIAN,"%.0f KB",n/1024d):n+" B";}
     private void chooseAvatar(String code,String purpose){
