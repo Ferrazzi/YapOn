@@ -91,12 +91,12 @@ final class ChatRuntime implements MediaActions.Host {
         context=c;protection=new MalwareProtection(c);vault=new Vault(c);byte[] secret=vault.get("signaling_key");
         if(secret==null){secret=SignalCrypto.generate();vault.put("signaling_key",secret);}
         me=new SignalCrypto(secret);store=new ChatStore(vault);
-        blobs=new BlobStore(new File(c.getNoBackupFilesDir(),"dc5-media"),vault.key,vault.mediaKey());quarantine=new QuarantineStore(vault,blobs);
+        blobs=new BlobStore(LocalBackup.mediaDirectory(c,vault),vault.key,vault.mediaKey());quarantine=new QuarantineStore(vault,blobs);
         byte[] av=vault.get("own_avatar");if(av!=null)try{String[] a=new String(av,StandardCharsets.UTF_8).split(":");ownAvatar=new BlobStore.Meta(a[0],Long.parseLong(a[1]),a[2]);}catch(Exception ignored){}
         byte[] pn=vault.get("profile_name");if(pn!=null)profileName=new String(pn,StandardCharsets.UTF_8);
         profileConfirmed=flag("tor6_profile_confirmed",false);consent=flag("tor6_enabled",true);shareAvatar=flag("tor6_share_avatar",false);readReceipts=flag("tor11_read_receipts",true);shareOnline=flag("tor11_online",true);notificationPreview=flag("notification_preview",false);backgroundPull=flag("tor26_background_pull",true);autoStart=flag("tor30_autostart",true);shareActivity=flag("tor28_activity",false);transferAlerts=flag("tor28_transfer_alerts",true);
         byte[] cap=vault.get("tor6_capability");if(cap==null){cap=SignalCrypto.random(32);vault.put("tor6_capability",cap);}inviteCap=SignalCrypto.hex(cap);Arrays.fill(cap,(byte)0);
-        pruneMedia();notices=new ChatNotifications(c);loadRequests();intros=IntroBook.decode(vault.get("veylo15_introductions"));expireIntros();restoreGroupRoutes();
+        pruneMedia();LocalBackup.cleanOld(c,blobs.root);notices=new ChatNotifications(c);loadRequests();intros=IntroBook.decode(vault.get("veylo15_introductions"));expireIntros();restoreGroupRoutes();
         // No long-term document grants are part of the chat database. Clean up grants left after a process kill.
         for(android.content.UriPermission grant:c.getContentResolver().getPersistedUriPermissions())try{if(grant.isReadPermission())c.getContentResolver().releasePersistableUriPermission(grant.getUri(),android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
 
@@ -118,7 +118,65 @@ final class ChatRuntime implements MediaActions.Host {
             }
             public void publication(boolean published){if(running){onionPublished=published;changedState();}}
         });
+        try{byte[] last=vault.get(LocalBackup.LAST);if(last!=null)lastBackup=Long.parseLong(new String(last,StandardCharsets.UTF_8));}catch(Exception ignored){}
         if(profileConfirmed&&!profileName.isEmpty())transport.profile(profileName);
+    }
+    boolean backupBusy,backupRestart;
+    int backupPercent,externalImports;
+    String backupStatus="";
+    long lastBackup;
+    private void backupProgress(int percent,String stage){
+        timer.post(()->{if(backupBusy){backupPercent=percent;backupStatus=stage;changedState();}});
+    }
+    boolean startBackup(android.net.Uri uri,boolean restore){
+        if(backupBusy||externalImports>0||MediaActions.importsPending()||!upgrading.isEmpty()){error("Attendi il completamento della preparazione degli allegati.");return false;}
+        if(!LocalBackup.isLocalDocument(context,uri)||!profileConfirmed)return false;
+        backupBusy=true;backupPercent=0;backupStatus=restore?"Verifica del backup…":"Preparazione del backup…";
+        boolean wasRunning=running;deactivate();changedState();
+        final java.util.Map<String,byte[]> saved;
+        try{saved=restore?null:LocalBackup.snapshotFields(this);}catch(Exception|OutOfMemoryError ex){backupBusy=false;backupStatus="Preparazione non riuscita";if(wasRunning&&service!=null)activate(service);changedState();return false;}
+        new Thread(()->{
+            LocalBackup.Restored restored=null;String failure=null;
+            try{
+                javax.crypto.SecretKey key=vault.backupKey();
+                if(restore){
+                    try(java.io.InputStream in=context.getContentResolver().openInputStream(uri)){
+                        if(in==null)throw new java.io.IOException();
+                        restored=LocalBackup.read(in,key,me.hex,this,this::backupProgress);
+                    }
+                }else{
+                    LocalBackup.Snapshot snapshot=LocalBackup.validated(vault,blobs,saved);
+                    try(java.io.OutputStream out=context.getContentResolver().openOutputStream(uri,"wt")){
+                        if(out==null)throw new java.io.IOException();
+                        LocalBackup.write(out,key,me.hex,snapshot,blobs,this::backupProgress);
+                    }
+                }
+            }catch(Exception|OutOfMemoryError ex){
+                failure=restore?"Ripristino non riuscito: file non valido, diverso utente/installazione o spazio insufficiente. I dati attuali sono intatti.":"Backup non riuscito. Controlla lo spazio e il file selezionato. Il file incompleto non è utilizzabile.";
+            }
+            LocalBackup.Restored result=restored;String message=failure;
+            timer.post(()->{
+                if(result!=null&&message==null){
+                    try{vault.putAll(result.values);}
+                    catch(Exception ex){
+                        // commit() failure can leave a changed in-memory preferences map.
+                        // Do not delete the staged directory or resume an old state.
+                        // At next launch the persisted pointer chooses the valid generation.
+                        backupStatus="Salvataggio non confermato. Riapri YapOn per verificare l'archivio.";
+                        try{ChatService.halt(context);changedState();android.widget.Toast.makeText(context,backupStatus,android.widget.Toast.LENGTH_LONG).show();}catch(Exception ignored){}
+                        timer.postDelayed(()->android.os.Process.killProcess(android.os.Process.myPid()),500);return;
+                    }
+                    backupRestart=true;backupStatus="Ripristino completato. Riapri YapOn.";backupPercent=100;
+                    try{ChatService.halt(context);notices.clearAlerts();changedState();android.widget.Toast.makeText(context,backupStatus,android.widget.Toast.LENGTH_LONG).show();}catch(Exception ignored){}
+                    timer.postDelayed(()->android.os.Process.killProcess(android.os.Process.myPid()),500);return;
+                }else if(message!=null)backupStatus=message;
+                else{
+                    lastBackup=System.currentTimeMillis();try{vault.put(LocalBackup.LAST,SignalCrypto.bytes(Long.toString(lastBackup)));}catch(Exception ignored){}
+                    backupPercent=100;backupStatus="Backup completato";
+                }
+                backupBusy=false;if(wasRunning&&consent){if(service!=null)activate(service);else ChatService.ensure(context);}changedState();
+            });
+        },"yapon-local-backup").start();return true;
     }
     private boolean flag(String key,boolean fallback)throws Exception{byte[] b=vault.get(key);return b==null||b.length!=1?fallback:b[0]!=0;}
     void attach(Observer o){observer=o;publishPrivacy();}
@@ -234,7 +292,7 @@ final class ChatRuntime implements MediaActions.Host {
         requests.clear();rejected.clear();saveRequests();notices.clearRequests();changedRequests();
     }
     void activate(ChatService owner){
-        service=owner;if(running)return;if(!consent||!profileConfirmed||profileName.isEmpty())return;
+        service=owner;if(backupBusy||running)return;if(!consent||!profileConfirmed||profileName.isEmpty())return;
         running=true;restartAt=0;delivery.newNetwork();status="Avvio rete Tor…";transport.start();timer.removeCallbacks(tick);timer.post(tick);
         if(!requestList().isEmpty())notices.request(requests.size());introAlert();changedState();
     }
@@ -242,7 +300,7 @@ final class ChatRuntime implements MediaActions.Host {
         running=false;timer.removeCallbacks(tick);restartAt=0;dropAll();transport.stop();torReady=false;onionPublished=false;onion="";status="Tor sospeso · comunicazioni bloccate";changedState();
     }
     void release(ChatService owner){if(service==owner){service=null;deactivate();}}
-    void restart(){if(running){delivery.restarted();dropAll();transport.stop();torReady=false;onionPublished=false;onion="";status="Riavvio Tor…";attempts.clear();failures.clear();failureCounts.clear();restartAt=0;transport.start();changedState();}}
+    void restart(){if(!backupBusy&&running){delivery.restarted();dropAll();transport.stop();torReady=false;onionPublished=false;onion="";status="Riavvio Tor…";attempts.clear();failures.clear();failureCounts.clear();restartAt=0;transport.start();changedState();}}
     void setProtection(boolean enabled){protection.enabled(enabled);if(enabled&&torReady)protection.forceUpdate(transport,this::changedState);changedState();}
     void updateProtection(){if(!protection.enabled()){error("Attiva prima la protezione.");return;}if(!torReady){error("Attendi la connessione Tor.");return;}protection.forceUpdate(transport,this::changedState);}
     private void protectionBlocked(){protection.blocked();notices.security();if(observer!=null)observer.error("Contenuto bloccato dalla protezione locale.");}
@@ -902,7 +960,7 @@ final class ChatRuntime implements MediaActions.Host {
     }
     /** Main-thread all-or-nothing share commit. Staged encrypted blobs are owned by the caller until success. */
     boolean queueShared(ChatStore.Contact c,List<String> texts,List<ShareRules.Attachment> files){
-        if(c==null||store.find(c.code)!=c||c.groupOnly||c.isGroup()&&c.groupState!=GroupWire.ACTIVE||!ShareRules.capacity(c.messages.size(),texts.size(),files.size()))return false;
+        if(backupBusy||c==null||store.find(c.code)!=c||c.groupOnly||c.isGroup()&&c.groupState!=GroupWire.ACTIVE||!ShareRules.capacity(c.messages.size(),texts.size(),files.size()))return false;
         ArrayList<ChatStore.Message> batch=new ArrayList<>();
         for(String t:texts){if(t==null||t.isEmpty()||SignalCrypto.bytes(t).length>ShareRules.FRAME_TEXT)return false;batch.add(new ChatStore.Message(UUID.randomUUID().toString(),t,true,false,System.currentTimeMillis()));}
         for(ShareRules.Attachment f:files)batch.add(attachmentMessage(UUID.randomUUID().toString(),f.kind,f.name,f.mime,f.meta,true));

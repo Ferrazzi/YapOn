@@ -19,6 +19,8 @@ final class MediaActions {
     interface Host {void imported(String target,String purpose,String name,String mime,BlobStore.Meta meta);void card(String target,String text);void error(String message);default void importProgress(String target,long bytes,boolean finished){} default void recordingChanged(String target,boolean recording){}}
     final Activity a;final BlobStore blobs;final Host host;final ExecutorService io=Executors.newSingleThreadExecutor();
     final Handler timer=new Handler(Looper.getMainLooper());
+    private static final java.util.concurrent.atomic.AtomicInteger PENDING_IMPORTS=new java.util.concurrent.atomic.AtomicInteger();
+    static boolean importsPending(){return PENDING_IMPORTS.get()>0;}
     private static final ExecutorService IMPORTS=Executors.newSingleThreadExecutor();
     private static final Set<File> IMPORT_FILES=Collections.synchronizedSet(new HashSet<>());
     private final Context app;
@@ -72,6 +74,8 @@ final class MediaActions {
     }
     void importMedia(String t,String p,String n,String mime,Source source,Runnable done){
         final BlobStore targetStore=blobs;final Host receiver=host;final Handler main=new Handler(Looper.getMainLooper());
+        if(receiver instanceof ChatRuntime&&((ChatRuntime)receiver).backupBusy){receiver.error("Attendi la fine del backup.");if(done!=null)done.run();return;}
+        PENDING_IMPORTS.incrementAndGet();
         IMPORTS.execute(()->{main.post(()->receiver.importProgress(t,0,false));
             final long[] lastReport={0};BlobStore.ImportProgress progress=bytes->{long now=android.os.SystemClock.elapsedRealtime();if(now-lastReport[0]>=250){lastReport[0]=now;main.post(()->receiver.importProgress(t,bytes,false));}};
             try{
@@ -81,7 +85,7 @@ final class MediaActions {
                 try(InputStream in=new ByteArrayInputStream(data)){meta=targetStore.importStream(in,avatar?FileWire.AVATAR_LIMIT:FileWire.PHOTO_LIMIT,progress);}filename=avatar?"avatar.jpg":"foto.jpg";type="image/jpeg";
             }else try(InputStream in=source.open()){if(in==null)throw new IOException();meta=targetStore.importStream(in,LocationPacket.MIME.equals(type)?LocationPacket.MAX:FileWire.limit(kind),progress);}
             String finalName=filename,finalType=type;main.post(()->receiver.imported(t,p,finalName,finalType,meta));
-        }catch(Exception|OutOfMemoryError e){main.post(()->receiver.error("Allegato non valido, troppo grande o spazio esaurito."));}finally{main.post(()->receiver.importProgress(t,0,true));if(done!=null)done.run();}});
+        }catch(Exception|OutOfMemoryError e){main.post(()->receiver.error("Allegato non valido, troppo grande o spazio esaurito."));}finally{main.post(()->{PENDING_IMPORTS.decrementAndGet();receiver.importProgress(t,0,true);});if(done!=null)done.run();}});
     }
     static byte[] jpeg(Source source,int max,int limit)throws Exception{
         int orientation;try(InputStream in=source.open()){orientation=PhotoOrientation.read(in);}

@@ -7,7 +7,7 @@
 
   **La messaggistica privata, senza un server centrale che custodisce le tue conversazioni.**
 
-  **Android 8.0+** · **3.1 Beta** · **Java 17** · **Tor Onion v3**
+  **Android 8.0+** · **3.2 Beta** · **Java 17** · **Tor Onion v3**
 </div>
 
 > **YapOn** è un'app di messaggistica per Android progettata per comunicare
@@ -35,17 +35,50 @@ tra i partecipanti, non promettere invisibilità assoluta.
 
 | Area | Cosa puoi fare |
 | --- | --- |
-| **Chat** | Conversazioni individuali, invio testi, emoji, reazioni, ricerca nella lista chat, copia, inoltro e selezione multipla. |
+| **Chat** | Conversazioni individuali, liste con avatar, anteprime, orari e badge, data giornaliera, testi, emoji, reazioni, ricerca, copia, inoltro e selezione multipla. |
 | **Gruppi** | Conversazioni distribuite: il mittente consegna ai membri senza dipendere da un dispositivo centrale. I membri non vengono aggiunti automaticamente alla rubrica privata. |
 | **Multimedia** | Foto dalla galleria o fotocamera, video, messaggi vocali con riproduzione integrata, cursore e velocità, documenti e file. |
-| **Condivisione** | Condividi contenuti da altre app Android, contatti e posizione GPS; apri o salva gli allegati tramite un'azione esplicita. |
+| **Condivisione** | Dal menu Condividi di Android scegli YapOn, poi tocca il contatto o gruppo per accodare il contenuto e aprire la chat. Condividi anche contatti e posizione GPS. |
 | **Contatti** | Pseudonimo, avatar facoltativo, inviti QR/link, impronta di 16 cifre e verifica dell'identità. Nome e foto appartengono al profilo del contatto. |
 | **Presentazioni private** | Chiedi o proponi un nuovo contatto attraverso persone fidate, con approvazione e inviti mirati; nessuna rubrica pubblica. |
 | **Background** | Coda persistente, tentativi automatici, notifiche, ricezione a schermo spento e avvio dopo il primo sblocco successivo al riavvio. |
 | **Privacy** | Ricevute di lettura, stato online, indicatori di attività e anteprime delle notifiche configurabili. |
 | **Protezione allegati** | Scanner locale opzionale, aggiornamento periodico delle firme via Tor, modalità rigorosa e quarantena cifrata. |
+| **Backup locale** | Esportazione e ripristino di profilo, contatti, gruppi, conversazioni, allegati e quarantena in un archivio compresso cifrato, vincolato alla stessa installazione. |
 | **Mappe** | Atlante vettoriale mondiale già incluso nell'app, visualizzazione della posizione offline senza scaricare mappe. |
 | **Interfaccia** | Tema chiaro/scuro, composer dinamico con animazioni, galleria recente, menu coerenti e wizard iniziale ripetibile. |
+
+## Backup e ripristino locale
+
+In **Impostazioni → Backup e ripristino** puoi creare un file
+`.yapbackup` in memoria interna o Download e ripristinarlo dalla stessa
+installazione di YapOn. Il selettore richiede un documento locale: non è
+previsto un provider cloud o un servizio di YapOn.
+
+- Il file include nome e avatar del profilo, contatti e relative foto,
+  gruppi, messaggi, ricevute, reazioni, code persistenti, allegati e
+  quarantena. Le preferenze di privacy, gli inviti correnti, le chiavi
+  dell'identità e le firme antivirus non vengono sostituiti.
+- La compressione GZIP avviene prima della cifratura AES-256-GCM in blocchi
+  autenticati e numerati. Il contenuto e i nomi dei file sono cifrati; la
+  dimensione e il nome esterno dell'archivio restano visibili.
+- Una chiave dedicata non esportata tramite l'app viene custodita
+  nell'Android Keystore. Il ripristino verifica anche l'identità
+  crittografica locale. Nessuna password né trasmissione di rete.
+- **Limite importante:** un backup di questa versione non è un metodo di
+  migrazione o recupero dopo il reset, la disinstallazione o la
+  cancellazione dei dati dell'app. Funziona nella stessa installazione
+  per la quale la chiave è ancora disponibile. Conservare il file da
+  solo non basta a recuperarlo su un altro dispositivo.
+- Il ripristino verifica tutti i blocchi e gli hash degli allegati,
+  prepara una nuova generazione dell'archivio media privato e pubblica
+  il riferimento insieme ai metadati in un unico salvataggio del Vault.
+  I dati correnti vengono sostituiti, non uniti. Dopo il ripristino
+  l'app va riaperta; non effettuare downgrade a versioni precedenti.
+- Durante la procedura Tor viene temporaneamente sospeso. I messaggi
+  ancora in coda nel backup possono essere nuovamente tentati alla
+  riapertura. Il backup non recupera contenuti eliminati prima della
+  sua creazione e non revoca copie già ricevute da altri dispositivi.
 
 ## Come funziona
 
@@ -268,7 +301,8 @@ equivalgono a 639 prove su Android fisico, a un APK release firmato o a un
 audit indipendente. Rimangono da eseguire le verifiche di interfaccia,
 prestazioni, trasmissione tra dispositivi su Tor pubblico e avvio reale.
 
-Risultati: [TEST_3.1_RESULTS.txt](docs/collaudi/TEST_3.1_RESULTS.txt).
+Risultati storici: [TEST_3.1_RESULTS.txt](docs/collaudi/TEST_3.1_RESULTS.txt).
+Nuovi controlli: [TEST_3.2_RESULTS.txt](docs/collaudi/TEST_3.2_RESULTS.txt).
 Procedura su dispositivi: [COLLAUDO.txt](docs/collaudi/COLLAUDO.txt).
 Tutti i rapporti: [docs/collaudi/](docs/collaudi/).
 

@@ -4,7 +4,7 @@ import java.util.*;
 
 /** The only copy of a quarantined attachment remains in the encrypted BlobStore. */
 final class QuarantineStore {
-    private static final String KEY="protection_quarantine_v1";
+    static final String KEY="protection_quarantine_v1";
     private static final long QUOTA=100L*1024*1024;
     private static final int LIMIT=64;
     static final class Entry {
@@ -15,7 +15,10 @@ final class QuarantineStore {
     }
     private final Vault vault;private final BlobStore blobs;private final ArrayList<Entry> entries=new ArrayList<>();
     QuarantineStore(Vault vault,BlobStore blobs)throws Exception{
-        this.vault=vault;this.blobs=blobs;byte[] data=vault.get(KEY);if(data==null)return;
+        this(vault,blobs,vault.get(KEY));
+    }
+    QuarantineStore(Vault vault,BlobStore blobs,byte[] data)throws Exception{
+        this.vault=vault;this.blobs=blobs;if(data==null)return;
         try(DataInputStream in=new DataInputStream(new ByteArrayInputStream(data))){
             int n=in.readInt();if(n<0||n>LIMIT)throw new IOException();
             for(int i=0;i<n;i++){BlobStore.Meta m=new BlobStore.Meta(in.readUTF(),in.readLong(),in.readUTF());entries.add(new Entry(m,in.readUTF(),in.readUTF(),in.readUTF(),in.readUTF(),in.readUTF(),in.readLong(),DeepScanner.Verdict.valueOf(in.readUTF())));}

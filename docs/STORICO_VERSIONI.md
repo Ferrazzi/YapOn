@@ -1,6 +1,22 @@
-# YapOn 3.1 — Onion beta / DroidForge
+# YapOn 3.2 — Onion beta / DroidForge
 
 **Talk freely. Stay private**
+
+## Novità 3.2 — Liste, calendario, condivisione e backup
+
+- Liste più compatte con avatar, nome, anteprima, orario, stato e badge
+  non letti su due righe, nella palette originale YapOn.
+- Separatore giornaliero Oggi / Ieri / data completa, con timezone locale
+  e gestione del cambio di anno.
+- Condivisione Android da altre app: elenco ricercabile di destinatari,
+  avatar, tocco singolo per accodare e aprire la chat.
+- Backup e ripristino nelle impostazioni: archivio locale compresso e
+  cifrato con chiave dedicata del Keystore, associato all'identità.
+  Include gruppi, chat, contatti, foto, media, quarantena e coda.
+- Ripristino con verifica integrale prima del cambio di archivio,
+  mantenendo chiavi e impostazioni di privacy correnti. Richiede
+  riapertura dell'app; non trasferibile a un'altra installazione.
+- Protocollo Onion invariato. VersionCode 32, versionName 3.2.
 
 ## Novità 3.1 — Chat più semplice e profili dei contatti
 

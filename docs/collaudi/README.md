@@ -5,7 +5,8 @@ compilazione, le prove del protocollo e le procedure di collaudo dei dispositivi
 dalle prime versioni alla release corrente.
 
 - [Procedura di collaudo su Android](COLLAUDO.txt)
-- [Ultimo rapporto applicativo (3.1)](TEST_3.1_RESULTS.txt)
+- [Ultimo rapporto applicativo (3.2)](TEST_3.2_RESULTS.txt)
+- [Rapporto applicativo 3.1](TEST_3.1_RESULTS.txt)
 - [Verifiche compilazione storiche](BUILD_RESULTS.txt)
 - [Risultati test host storici](RESULTS.txt)
 - [Verifiche launcher Windows](WINDOWS_BUILD_RESULTS.txt)

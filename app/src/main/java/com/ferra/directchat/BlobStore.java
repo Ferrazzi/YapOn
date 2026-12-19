@@ -24,6 +24,7 @@ final class BlobStore {
     synchronized long used(){return usedBytes;}
     private synchronized void erase(File f){long n=f.length();if(f.delete())usedBytes=Math.max(0,usedBytes-n);}
     Writer writer()throws Exception{return new Writer(UUID.randomUUID().toString());}
+    Writer restoreWriter(String id)throws Exception{return new Writer(FileWire.uuid(id));}
     final class Writer implements Closeable {
         final String id;final File partial;final RandomAccessFile out;final MessageDigest sha=MessageDigest.getInstance("SHA-256");final SecretKey fileKey;final Cipher cipher;long size;int index;boolean done;
         Writer(String id)throws Exception{this.id=id;fileKey=dataKey==null?key:derive(id);cipher=Cipher.getInstance("AES/GCM/NoPadding");partial=path(id,".part");if(!partial.createNewFile())throw new IOException();out=new RandomAccessFile(partial,"rw");}

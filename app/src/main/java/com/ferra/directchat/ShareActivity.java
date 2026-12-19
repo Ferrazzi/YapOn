@@ -27,6 +27,18 @@ public final class ShareActivity extends Activity {
     private boolean secure=true,busy=false,committed=false,night;
     private volatile boolean cancelled;
     private LinearLayout root;
+    private final android.util.LruCache<String,android.graphics.Bitmap> avatars=new android.util.LruCache<>(48);
+    private final java.util.concurrent.ExecutorService avatarWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
+    private View avatar(ChatStore.Contact c){
+        if(c.isGroup()){Glyph g=new Glyph(this,"contacts",accent);g.setBackground(shape(night?0xff244C4B:0xffC9F0E7,30));return g;}
+        String n=c.name.trim();TextView fallback=label(n.isEmpty()?"Y":new String(Character.toChars(n.codePointAt(0))).toUpperCase(Locale.ROOT),18,night?0xff92EADF:0xff005F61,true);fallback.setGravity(Gravity.CENTER);fallback.setBackground(shape(night?0xff244C4B:0xffC9F0E7,30));
+        if(c.avatar.isEmpty())return fallback;
+        FrameLayout frame=new FrameLayout(this);frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
+        android.widget.ImageView picture=new android.widget.ImageView(this);picture.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);picture.setBackground(shape(surface,32));picture.setClipToOutline(true);picture.setVisibility(View.INVISIBLE);frame.addView(picture,new FrameLayout.LayoutParams(-1,-1));
+        String id=c.avatar;android.graphics.Bitmap cached=avatars.get(id);if(cached!=null){picture.setImageBitmap(cached);picture.setVisibility(View.VISIBLE);return frame;}
+        try{BlobStore.Meta m=new BlobStore.Meta(id,c.avatarSize,c.avatarHash);avatarWorker.execute(()->{try{byte[] bytes=runtime.blobs.small(m,FileWire.AVATAR_LIMIT);android.graphics.Bitmap bmp=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length);Arrays.fill(bytes,(byte)0);if(bmp!=null)main.post(()->{if(!isDestroyed()){avatars.put(id,bmp);picture.setImageBitmap(bmp);picture.setVisibility(View.VISIBLE);}});}catch(Exception|OutOfMemoryError ignored){}});}catch(Exception ignored){}
+        return frame;
+    }
     private EditText search;
     private ProgressBar importBar;private TextView importLabel;
     private int bg,surface,ink,muted,edge,accent;
@@ -38,6 +50,7 @@ public final class ShareActivity extends Activity {
             parse(getIntent());runtime=ChatRuntime.get(this);
             byte[] pref=runtime.vault.get("private_screen");secure=pref==null||pref.length!=1||pref[0]!=0;
             if(!secure)getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            if(runtime.backupBusy){fail("Attendi il completamento del backup o ripristino.",false);return;}
             if(!runtime.profileConfirmed){fail("Prima configura il tuo profilo YapOn, poi ripeti la condivisione.",true);return;}
             render();
         }catch(Exception|LinkageError e){fail("Condivisione non valida o non autorizzata. Apri il contenuto nell'app originale e riprova.",false);}
@@ -84,33 +97,33 @@ public final class ShareActivity extends Activity {
         preview.setMaxLines(4);preview.setEllipsize(TextUtils.TruncateAt.END);preview.setPadding(dp(14),dp(10),dp(14),dp(10));preview.setBackground(shape(surface,14));LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.setMargins(dp(16),dp(2),dp(16),dp(10));root.addView(preview,pp);
         search=new EditText(this);search.setSingleLine(true);search.setTextSize(15);search.setTextColor(ink);search.setHintTextColor(muted);search.setHint("Cerca chat o contatto");search.setPadding(dp(16),0,dp(16),0);search.setBackground(shape(night?0xff24353F:0xffE6EEEF,24));search.setText(query);
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(46));sp.setMargins(dp(16),0,dp(16),dp(8));root.addView(search,sp);
-        TextView section=label("Contatti e gruppi",13,muted,true);section.setPadding(dp(18),dp(5),dp(18),dp(10));root.addView(section);
-        ListView list=new ListView(this);list.setDivider(new android.graphics.drawable.ColorDrawable(edge));list.setDividerHeight(dp(1));root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        TextView section=label("Tocca un contatto per inviare",13,muted,true);section.setPadding(dp(18),dp(5),dp(18),dp(10));root.addView(section);
+        ListView list=new ListView(this);list.setDivider(new android.graphics.drawable.ColorDrawable(edge));list.setDividerHeight(0);root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         ArrayList<ChatStore.Contact> choices=new ArrayList<>();
         BaseAdapter adapter=new BaseAdapter(){
             public int getCount(){return choices.size();}public Object getItem(int i){return choices.get(i);}public long getItemId(int i){return i;}
             public View getView(int pos,View old,ViewGroup parent){
-                ChatStore.Contact c=choices.get(pos);LinearLayout item=new LinearLayout(ShareActivity.this);item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(16),dp(8),dp(16),dp(8));item.setMinimumHeight(dp(66));
-                String n=c.name.trim();TextView av=label(n.isEmpty()?"V":new String(Character.toChars(n.codePointAt(0))).toUpperCase(Locale.ROOT),18,night?0xff92EADF:0xff005F61,true);av.setGravity(Gravity.CENTER);av.setBackground(shape(night?0xff244C4B:0xffC9F0E7,30));item.addView(av,new LinearLayout.LayoutParams(dp(44),dp(44)));
+                ChatStore.Contact c=choices.get(pos);LinearLayout item=new LinearLayout(ShareActivity.this);item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(16),dp(8),dp(16),dp(8));item.setMinimumHeight(dp(72));
+                item.addView(avatar(c),new LinearLayout.LayoutParams(dp(51),dp(51)));
                 LinearLayout details=new LinearLayout(ShareActivity.this);details.setOrientation(LinearLayout.VERTICAL);details.setPadding(dp(12),0,dp(8),0);details.addView(label(c.name,16,ink,true));details.addView(label(c.isGroup()?"Gruppo":Alias.shortCode(c.code),12,muted,false));item.addView(details,new LinearLayout.LayoutParams(0,-2,1));item.addView(label("›",24,muted,false));
                 return item;
             }
         };
         list.setAdapter(adapter);
-        Runnable update=()->{choices.clear();String q=query.trim().toLowerCase(Locale.ROOT);for(ChatStore.Contact c:runtime.store.contacts)if(eligible(c)&&(c.name.toLowerCase(Locale.ROOT).contains(q)||!c.isGroup()&&Alias.shortCode(c.code).contains(q)))choices.add(c);choices.sort((a,b)->{int cmp=Long.compare(b.last(),a.last());return cmp!=0?cmp:a.name.compareToIgnoreCase(b.name);});adapter.notifyDataSetChanged();section.setText(choices.isEmpty()?"Nessun contatto disponibile":"Contatti e gruppi · "+choices.size());};
+        Runnable update=()->{choices.clear();String q=query.trim().toLowerCase(Locale.ROOT);for(ChatStore.Contact c:runtime.store.contacts)if(eligible(c)&&(c.name.toLowerCase(Locale.ROOT).contains(q)||!c.isGroup()&&Alias.shortCode(c.code).contains(q)))choices.add(c);choices.sort((a,b)->{int cmp=Long.compare(b.last(),a.last());return cmp!=0?cmp:a.name.compareToIgnoreCase(b.name);});adapter.notifyDataSetChanged();section.setText(choices.isEmpty()?"Nessun contatto disponibile":"Tocca il destinatario per inviare · "+choices.size());};
         list.setOnItemClickListener((p,v,pos,id)->confirm(choices.get(pos)));
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence t,int a,int c,int after){}public void onTextChanged(CharSequence t,int a,int b,int c){query=t.toString();update.run();}public void afterTextChanged(Editable e){}});
         update.run();
     }
     private boolean eligible(ChatStore.Contact c){return runtime.store.find(c.code)==c&&!c.groupOnly&&(c.isGroup()?c.groupState==GroupWire.ACTIVE:!c.onion.isEmpty());}
     private void confirm(ChatStore.Contact c){
-        if(busy||!eligible(c))return;
+        if(busy||runtime.backupBusy||!eligible(c))return;
         if(!ShareRules.capacity(c.messages.size(),texts.size(),uris.size())){Toast.makeText(this,"Limite della conversazione raggiunto.",Toast.LENGTH_LONG).show();return;}
         if(search!=null)((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(),0);
-        VeyloDialogs.builder(this,secure).setTitle("Invia a "+c.name+"?").setMessage((texts.isEmpty()?"":texts.size()+" messagg"+(texts.size()==1?"io":"i")+"\n")+(uris.isEmpty()?"":uris.size()+" allegat"+(uris.size()==1?"o":"i")+"\n")+"Il contenuto sarà salvato cifrato e inviato tramite Tor.").setNegativeButton("Annulla",null).setPositiveButton("Invia",(d,w)->startImport(c)).show();
+        startImport(c);
     }
     private void startImport(ChatStore.Contact c){
-        if(busy||!eligible(c))return;busy=true;
+        if(busy||runtime.backupBusy||!eligible(c))return;busy=true;runtime.externalImports++;
         root.removeAllViews();LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setGravity(Gravity.CENTER);box.setPadding(dp(24),dp(24),dp(24),dp(24));importBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);importBar.setMax(1000);importBar.setIndeterminate(true);
         importBar.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));box.addView(importBar,new LinearLayout.LayoutParams(-1,dp(12)));
         importLabel=label("Preparazione sicura…",16,ink,true);importLabel.setPadding(0,dp(16),0,dp(16));box.addView(importLabel);
@@ -154,6 +167,7 @@ public final class ShareActivity extends Activity {
         };
     }
     private void finishImport(ChatStore.Contact c,ArrayList<ShareRules.Attachment> staged,boolean ok){
+        runtime.externalImports=Math.max(0,runtime.externalImports-1);
         if(ok&&!cancelled&&!isFinishing()&&!isDestroyed()&&eligible(c)&&runtime.queueShared(c,texts,staged)){
             committed=true;busy=false;
             if(runtime.consent)ChatService.ensure(this);
@@ -171,5 +185,5 @@ public final class ShareActivity extends Activity {
     }
     @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);if(!busy&&runtime!=null&&runtime.profileConfirmed)render();}
     @Override public void onBackPressed(){cancelled=true;finish();}
-    @Override public void onDestroy(){if(!committed)cancelled=true;super.onDestroy();}
+    @Override public void onDestroy(){if(!committed)cancelled=true;avatarWorker.shutdownNow();super.onDestroy();}
 }

@@ -67,7 +67,7 @@ public final class ChatService extends Service {
     }
     void refresh(){
         if(runtime==null||notices==null)return;int[] counts=runtime.queueCounts();
-        String text=(!runtime.networkAvailable?"In attesa di Internet":runtime.torReady?"Tor connesso":runtime.running?"Tor in connessione":"Tor sospeso")+(counts[0]+counts[1]>0?OutboxPolicy.suffix(counts[0],counts[1]):runtime.networkAvailable&&runtime.torReady?runtime.onionPublished?" · In ascolto":" · Pubblicazione in corso":"");
+        String text=runtime.backupBusy?"Backup o ripristino locale in corso":(!runtime.networkAvailable?"In attesa di Internet":runtime.torReady?"Tor connesso":runtime.running?"Tor in connessione":"Tor sospeso")+(counts[0]+counts[1]>0?OutboxPolicy.suffix(counts[0],counts[1]):runtime.networkAvailable&&runtime.torReady?runtime.onionPublished?" · In ascolto":" · Pubblicazione in corso":"");
         if(!text.equals(lastText)){lastText=text;notices.updateService(text);}
     }
     @Override public void onTaskRemoved(Intent rootIntent){super.onTaskRemoved(rootIntent);/* deliberately keep foreground service alive */}

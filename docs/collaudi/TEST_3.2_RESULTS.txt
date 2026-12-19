@@ -1,0 +1,39 @@
+YapOn 3.2 — Test e collaudo
+19 dicembre 2026
+
+PASS - Compilazione completa sorgenti Java 17 con Android SDK 35.
+PASS - Generazione classes.dex tramite D8, min API 26.
+PASS - 14 verifiche dei dati dell'atlante offline.
+PASS - Suite host eseguita con dipendenze JVM locali; nessun fallimento.
+PASS - 15 verifiche nuove (BackupCipherTest):
+  * Roundtrip GZIP + AES-GCM su più blocchi.
+  * Cifratura non deterministica.
+  * Chiave sbagliata, ciphertext/header alterati rifiutati.
+  * Ultimo blocco troncato o assente, dati dopo terminatore rifiutati.
+  * Riordino dei blocchi rifiutato.
+  * Compressione prima della cifratura e payload vuoto.
+  * Oggi, Ieri al cambio anno, data italiana completa, mezzanotte locale.
+
+COLLAUDO SU ANDROID ANCORA NECESSARIO
+1. Compila e installa sopra YapOn 3.1 (stessa firma) su due dispositivi.
+2. Verifica liste chat/contatti in luce/buio, foto, badge e date.
+3. Da browser, galleria e file manager: Condividi -> YapOn -> contatto.
+   Controlla testo/link, foto, video e selezione multipla. Una sola
+   selezione esplicita deve accodare, poi aprire la chat.
+4. Crea chat con testo, foto verticale, audio, file, posizione, gruppo,
+   reazione, avatar, messaggio in attesa; crea backup in Download.
+5. Verifica che il file non sia un archivio ZIP leggibile e non contenga
+   testi o nomi in chiaro; avvia ripristino nella stessa installazione.
+6. Riapri YapOn e verifica dati, gruppi, avatar, riproduzione, quarantena
+   e consegna della coda. Controlla che Tor riparta normalmente.
+7. Prova copia del file su altro telefono/installazione: deve fallire.
+8. Prova file troncato o con bit alterato, spazio insufficiente: non
+   deve essere cambiato l'archivio corrente. Prova un riavvio a metà
+   preparazione: verificare generazione precedente e pulizia dei residui.
+9. Verifica che il selettore rifiuti fornitori cloud o documenti non locali.
+10. Verifica pausa temporanea delle connessioni e ripresa dopo backup;
+    controlla nessuna modifica alle impostazioni privacy/identità.
+
+Limiti: la prova crittografica host usa un SecretKey software, non il
+Keystore fisico. Nessuna garanzia di migrazione dopo disinstallazione,
+reset o cambio dispositivo. Ripristino sostitutivo, non fusione.

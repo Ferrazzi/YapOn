@@ -37,7 +37,10 @@ final class ChatStore {
     final ArrayList<Contact> contacts=new ArrayList<>();
     final Vault vault;
     ChatStore(Vault v)throws Exception{
-        vault=v;byte[] data=v.get("chats");if(data==null)return;
+        this(v,v.get("chats"));
+    }
+    ChatStore(Vault v,byte[] data)throws Exception{
+        vault=v;if(data==null)return;
         JSONArray list=new JSONArray(new String(data,StandardCharsets.UTF_8));
         for(int i=0;i<list.length();i++){JSONObject j=list.getJSONObject(i);
             Contact c=new Contact(j.getString("code"),j.getString("name"));c.identity=j.optString("identity","");c.onion=j.optString("onion","");c.inviteCap=j.optString("inviteCap","-");c.avatar=j.optString("avatar","");c.avatarHash=j.optString("avatarHash","");c.avatarSize=j.optLong("avatarSize",0);c.avatarSent=j.optString("avatarSent","");c.unread=Math.max(0,Math.min(2000,j.optInt("unread",0)));c.name=ContactProfile.storedName(c.code,c.name,j.optBoolean("customName",false),!j.optString("groupRoster","").isEmpty());c.chatVisible=j.optBoolean("chatVisible",true);JSONArray deleted=j.optJSONArray("deletedIds");if(deleted!=null)for(int n=0;n<deleted.length();n++)c.deletedIds.add(deleted.getString(n));

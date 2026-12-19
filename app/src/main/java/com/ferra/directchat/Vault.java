@@ -25,6 +25,17 @@ final class Vault {
         }
         key=(SecretKey)ks.getKey(alias,null);
     }
+    SecretKey backupKey() throws Exception {
+        KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
+        String alias="yapon.local.backup.v32";
+        if(!ks.containsAlias(alias)){
+            KeyGenerator gen=KeyGenerator.getInstance("AES","AndroidKeyStore");
+            gen.init(new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build());
+            gen.generateKey();
+        }
+        return (SecretKey)ks.getKey(alias,null);
+    }
     /** Software data key for high-volume media, wrapped by the original Keystore key.
      * Newly written media uses this random key only; old media keeps its original format. */
     SecretKey mediaKey() throws Exception {
