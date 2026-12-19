@@ -1,0 +1,313 @@
+<div align="center">
+  <img src="branding/YapOn_Icon.png" alt="Logo YapOn" width="112" />
+
+  # YapOn
+
+  ### Talk freely. Stay private.
+
+  **La messaggistica privata, senza un server centrale che custodisce le tue conversazioni.**
+
+  **Android 8.0+** · **3.1 Beta** · **Java 17** · **Tor Onion v3**
+</div>
+
+> **YapOn** è un'app di messaggistica per Android progettata per comunicare
+> liberamente, riducendo la quantità di dati personali affidati a terzi.
+> Non utilizza un numero di telefono, un account cloud o un server di
+> YapOn per lo scambio e l'archiviazione dei messaggi.
+
+## Cos'è YapOn?
+
+YapOn nasce da un'idea semplice: l'esperienza di una moderna app di chat
+dovrebbe essere intuitiva anche quando l'architettura è decentralizzata.
+
+Ogni installazione possiede una propria identità crittografica e un indirizzo
+Onion. Due persone si aggiungono volontariamente attraverso un QR o un invito
+privato e comunicano tramite la rete Tor. Il contenuto delle conversazioni
+viene cifrato a livello applicativo, oltre alle protezioni offerte da Tor.
+Messaggi, allegati e code di invio risiedono sui dispositivi partecipanti.
+
+Questo significa **nessun server di messaggistica YapOn**, non assenza di
+infrastruttura Internet: Tor utilizza una rete distribuita di relay gestiti
+da terzi. L'obiettivo è ridurre l'esposizione dei dati e degli indirizzi IP
+tra i partecipanti, non promettere invisibilità assoluta.
+
+## Funzionalità
+
+| Area | Cosa puoi fare |
+| --- | --- |
+| **Chat** | Conversazioni individuali, invio testi, emoji, reazioni, ricerca nella lista chat, copia, inoltro e selezione multipla. |
+| **Gruppi** | Conversazioni distribuite: il mittente consegna ai membri senza dipendere da un dispositivo centrale. I membri non vengono aggiunti automaticamente alla rubrica privata. |
+| **Multimedia** | Foto dalla galleria o fotocamera, video, messaggi vocali con riproduzione integrata, cursore e velocità, documenti e file. |
+| **Condivisione** | Condividi contenuti da altre app Android, contatti e posizione GPS; apri o salva gli allegati tramite un'azione esplicita. |
+| **Contatti** | Pseudonimo, avatar facoltativo, inviti QR/link, impronta di 16 cifre e verifica dell'identità. Nome e foto appartengono al profilo del contatto. |
+| **Presentazioni private** | Chiedi o proponi un nuovo contatto attraverso persone fidate, con approvazione e inviti mirati; nessuna rubrica pubblica. |
+| **Background** | Coda persistente, tentativi automatici, notifiche, ricezione a schermo spento e avvio dopo il primo sblocco successivo al riavvio. |
+| **Privacy** | Ricevute di lettura, stato online, indicatori di attività e anteprime delle notifiche configurabili. |
+| **Protezione allegati** | Scanner locale opzionale, aggiornamento periodico delle firme via Tor, modalità rigorosa e quarantena cifrata. |
+| **Mappe** | Atlante vettoriale mondiale già incluso nell'app, visualizzazione della posizione offline senza scaricare mappe. |
+| **Interfaccia** | Tema chiaro/scuro, composer dinamico con animazioni, galleria recente, menu coerenti e wizard iniziale ripetibile. |
+
+## Come funziona
+
+### 1. Identità e contatti
+
+- Alla prima configurazione scegli un nome o pseudonimo e le preferenze di
+  privacy, permessi, protezione e servizio in background.
+- L'app genera o recupera localmente una coppia di chiavi e un'identità Onion
+  persistente.
+- Condividi il tuo QR o link privato. Il destinatario verifica l'impronta e
+  la richiesta di contatto; la comunicazione viene autorizzata.
+- Il codice di 16 cifre è una rappresentazione abbreviata dell'impronta:
+  **non è una directory di ricerca globale e non sostituisce la chiave completa**.
+  Per aggiungere nuovi contatti serve un invito o una presentazione autorizzata.
+
+### 2. Collegamento e invio
+
+```mermaid
+flowchart LR
+    A["Telefono A<br/>Chat e coda cifrate"] <-->|"Sessione applicativa autenticata"| T["Rete Tor<br/>Relay distribuiti"]
+    T <-->|"Onion Service v3"| B["Telefono B<br/>Chat e allegati cifrati"]
+```
+
+Entrambi i telefoni custodiscono i propri dati. Ogni app avvia il proprio motore
+Tor integrato e pubblica il proprio servizio Onion. La sessione applicativa
+verifica le identità e cifra le informazioni prima del trasporto. Le chat
+Onion-to-Onion non passano attraverso un exit relay verso il web pubblico.
+
+### 3. Quando il destinatario non è disponibile
+
+Un messaggio o un file resta nella coda cifrata del mittente. YapOn ritenta
+automaticamente quando può stabilire una connessione; il destinatario può
+ricevere anche con la schermata dell'app chiusa, se il servizio è attivo.
+
+Non c'è una casella postale remota. Se il mittente e il destinatario non sono
+mai contemporaneamente raggiungibili, la consegna non avviene. Un telefono
+spento, senza Internet o con il servizio sospeso non può ricevere.
+
+La versione 3.1 mostra stati semplici, ad esempio:
+
+> Box non è disponibile  
+> Invio in coda · riprovo automaticamente
+
+Quando è previsto un nuovo tentativo viene mostrato anche il relativo conto
+alla rovescia. I dettagli tecnici restano nella diagnostica.
+
+### 4. Gruppi e rete di fiducia
+
+Nei gruppi ogni mittente invia una copia cifrata del messaggio ai partecipanti
+autorizzati. Il creatore non funge da server né deve rimanere online.
+Una chat privata con un partecipante richiede un consenso separato.
+
+Le presentazioni private consentono di ampliare la rete dei contatti senza
+pubblicare un elenco di utenti; l'intermediario inoltra gli inviti autorizzati,
+non i messaggi delle conversazioni che ne derivano.
+
+## Privacy e sicurezza
+
+La sicurezza di YapOn è un obiettivo di progettazione, non una garanzia di
+invulnerabilità. Il software è ancora in **beta sperimentale**.
+
+| Misura | Descrizione |
+| --- | --- |
+| Cifratura delle sessioni | Handshake firmato Schnorr secp256k1, scambio ECDH effimero, HKDF-SHA-256 e AES-256-GCM; chiavi direzionali e controllo delle sequenze. È un protocollo applicativo sperimentale, **non Signal Protocol**. |
+| Protezione a riposo | Vault e media cifrati; la chiave del Vault è protetta da Android Keystore. Le chiavi operative devono essere accessibili in memoria durante l'uso. |
+| Trasporto | Sessioni di chat esclusivamente tramite Tor Onion v3. Non è previsto un fallback WebRTC, Nostr o diretto in chiaro. |
+| Identità | Inviti firmati, impronta da confrontare e autorizzazione dei contatti; nessun numero telefonico obbligatorio. |
+| Dati condivisi | Avatar personale opzionale; foto in modalità foto ricodificate senza EXIF. File originali, posizione e contatti possono identificare chi li condivide. |
+| Riservatezza | Opzioni per ricevute, presenza, attività e notifiche private; nessun servizio push centrale per le chat. |
+| File ricevuti | Scanner locale opzionale che analizza gli allegati prima della consegna. Aggiornamenti delle liste pubbliche SI-CERT via HTTPS su un circuito Tor isolato dalle chat; nessun contenuto di conversazione inviato al feed. |
+
+**Limiti importanti**
+
+- Tor non rende anonimo un dispositivo compromesso e non impedisce ogni
+  correlazione del traffico. L'operatore di rete può rilevare l'uso di Tor.
+- Il destinatario può conservare, copiare o inoltrare ciò che riceve.
+  L'eliminazione per tutti richiede conferma remota e non ritira copie esterne.
+- App esterne, tastiere, clipboard, fotocamera o apertura di documenti possono
+  esporre dati. Alcune elaborazioni multimediali usano file temporanei privati.
+- Lo scanner locale non è un antivirus completo per Android e non può
+  garantire il riconoscimento di ogni malware. Apri file e APK solo se ti fidi
+  della provenienza; YapOn non li installa automaticamente.
+- Il protocollo non ha ricevuto un audit crittografico indipendente.
+  I test automatizzati non dimostrano l'assenza di vulnerabilità.
+
+Per dettagli tecnici, verifiche e modello di minaccia consulta
+[AUDIT_SICUREZZA.md](AUDIT_SICUREZZA.md).
+
+## Ricezione in background
+
+YapOn utilizza un servizio foreground Android per mantenere Tor attivo e
+gestire i trasferimenti. La voce **Impostazioni → Rete Tor e background →
+Avvio automatico** permette di riprendere la connessione dopo il primo
+sblocco del dispositivo, senza aprire manualmente l'interfaccia.
+
+Android può limitare il processo per risparmio energetico, notifiche negate,
+restrizioni del produttore o arresto forzato. La consegna richiede anche il
+bootstrap e la pubblicazione del servizio Onion. Il comportamento reale su
+dispositivi e versioni Android diversi deve essere collaudato.
+
+## Mappe esclusivamente offline
+
+L'atlante incluso contiene dati Natural Earth e GeoNames: confini, strade
+principali/regionali e località nel mondo. L'app non deve scaricare mappe né
+contattare un geocoder remoto; la via può essere inserita manualmente.
+
+Non è un database completo di OpenStreetMap o un navigatore con tutti
+i numeri civici. Se si sceglie un navigatore esterno, quell'app può usare
+Internet. Provenienza, attribuzioni e riproducibilità:
+[MAPPE_OFFLINE.md](MAPPE_OFFLINE.md).
+
+## Avvio rapido
+
+1. Compila e installa YapOn su due dispositivi Android.
+2. Completa il wizard; abilita Tor e, se desiderato, la ricezione in
+   background e le notifiche.
+3. Attendi **Tor connesso** e la disponibilità dell'invito privato.
+4. Dal profilo del primo dispositivo condividi il QR/link.
+5. Sul secondo dispositivo apri **Nuovo contatto**, scansiona il QR oppure
+   incolla l'invito. Confronta l'impronta tramite un canale fidato e accetta
+   la richiesta di contatto sull'altro dispositivo.
+6. Invia un testo, una foto e un file; prova anche con il ricevente in
+   background e con connessioni Internet differenti.
+
+## Compilazione
+
+### Requisiti
+
+| Componente | Versione |
+| --- | --- |
+| Android minimo | 8.0 (API 26) |
+| Android compile SDK | 35 |
+| Target SDK | 34 |
+| Java | 17 o superiore |
+| Gradle wrapper | 8.9 |
+| Android Gradle Plugin | 8.7.3 |
+| ABI | arm64-v8a, armeabi-v7a, x86_64 |
+
+Il repository contiene un progetto Gradle Android completo. Non serve un
+NDK locale: il task `extractTorDaemon` verifica l'hash del pacchetto Tor e
+estrae i binari nativi attesi; Gradle risolve le dipendenze da Google Maven
+e Maven Central.
+
+### DroidForge
+
+Clona o scarica il repository privato con le tue credenziali autorizzate,
+apri la directory che contiene `settings.gradle` in DroidForge e avvia
+`assembleDebug`.
+
+### Android Studio / terminale
+
+```sh
+git clone https://github.com/Ferrazzi/YapOn.git
+cd YapOn
+./gradlew :app:assembleDebug
+```
+
+Windows:
+
+```bat
+gradlew.bat :app:assembleDebug
+```
+
+APK generato: `app/build/outputs/apk/debug/app-debug.apk`.
+
+L'Application ID rimane `com.ferra.directchat` per preservare la
+compatibilità con le installazioni precedenti. Per aggiornare in-place
+usa la stessa firma dell'APK installato; non disinstallare l'app se vuoi
+conservare chat e identità. Il repository non contiene chiavi di firma
+private. Per la produzione usa una firma release tua.
+
+### Test
+
+```sh
+sh tests/run-host-tests.sh
+python3 tools/verify_atlas.py
+```
+
+Su Linux è inoltre possibile passare il percorso di un eseguibile Tor
+a `tests/run-host-tests.sh` per le prove locali del ControlPort.
+
+**YapOn 3.1:** 639 verifiche PASS registrate nella suite host, nei controlli
+dell'atlante, nel test Tor locale, nelle verifiche di integrazione del codice
+e nella compilazione Java 17/risorse Android SDK 35/generazione DEX. Non
+equivalgono a 639 prove su Android fisico, a un APK release firmato o a un
+audit indipendente. Rimangono da eseguire le verifiche di interfaccia,
+prestazioni, trasmissione tra dispositivi su Tor pubblico e avvio reale.
+
+Risultati: [TEST_3.1_RESULTS.txt](TEST_3.1_RESULTS.txt).
+Procedura su dispositivi: [COLLAUDO.txt](COLLAUDO.txt).
+
+## Struttura del progetto
+
+```text
+YapOn/
+├── app/
+│   ├── build.gradle
+│   └── src/main/
+│       ├── java/com/ferra/directchat/
+│       ├── res/
+│       ├── assets/atlas/
+│       └── AndroidManifest.xml
+├── branding/                # Identità visiva
+├── docs/                    # Documentazione e storico
+├── gradle/wrapper/
+├── tests/                   # Suite automatizzata e risultati storici
+├── tools/                   # Generazione/verifica atlante offline
+├── AUDIT_SICUREZZA.md
+├── COLLAUDO.txt
+├── MAPPE_OFFLINE.md
+├── TEST_3.1_RESULTS.txt
+└── README.md
+```
+
+Principali moduli: `ChatRuntime` e `ChatService` (orchestrazione e background),
+`TorTransport`, `TorDaemon`, `TorHandshake` e `TorCipher` (trasporto e sessione),
+`Vault`, `ChatStore` e `BlobStore` (dati locali), `TransferEngine` (allegati),
+`GroupWire` e `IntroWire` (gruppi e presentazioni), `MalwareProtection`
+(protezione), `BuiltinAtlas` (mappe), `MainActivity` e `DynamicComposer` (UI).
+
+## Stato del progetto e prossimi passi
+
+La 3.1 è il punto di partenza del repository privato. YapOn è in evoluzione:
+le feature sopra sono presenti nel codice, ma vanno consolidate con test
+reali. Priorità proposte:
+
+- [ ] Stabilità dopo riavvio e sui diversi sistemi Android.
+- [ ] Affidabilità, velocità ed efficienza energetica dei trasferimenti Tor.
+- [ ] Recupero delle trasmissioni interrotte: attualmente possono
+      ripartire dall'inizio.
+- [ ] Collaudo dei gruppi con più telefoni e misure dei limiti pratici.
+- [ ] Revisione indipendente del protocollo, delle dipendenze e della protezione.
+- [ ] Rifinitura interfaccia, accessibilità e documentazione per la release.
+
+La beta impone quote di risorse: quattro sessioni simultanee, 2.000 messaggi
+per chat, allegati fino a 64 MiB (foto 24 MiB, audio 32 MiB), quota media
+locale 300 MiB. I gruppi hanno limiti tecnici di memoria e dimensione del
+roster, non una capacità illimitata; modificare la lista richiede un nuovo
+gruppo. Non sono previste qui chiamate VoIP o videoconferenze.
+
+## Documentazione e componenti
+
+- [Storico completo delle versioni](docs/STORICO_VERSIONI.md)
+- [Design YapOn](DESIGN_YAPON.md)
+- [Audit e verifiche di sicurezza](AUDIT_SICUREZZA.md)
+- [Atlante offline e attribuzioni](MAPPE_OFFLINE.md)
+- [Procedura di collaudo](COLLAUDO.txt)
+
+Dipendenze principali:
+[Guardian Project · Tor Android](https://github.com/guardianproject/tor-android),
+[ACINQ · secp256k1-kmp](https://github.com/ACINQ/secp256k1-kmp),
+[ZXing](https://github.com/zxing/zxing).
+Riferimenti tecnici: [specifiche Tor](https://spec.torproject.org/) e
+[OWASP MASVS](https://mas.owasp.org/MASVS/).
+
+Il repository è privato. Non è stata applicata una licenza open source al
+codice YapOn. I componenti e i dati di terze parti mantengono le rispettive
+licenze; verificare i relativi obblighi prima di distribuire una release.
+
+---
+
+<div align="center">
+  <b>YapOn</b><br/>
+  Talk freely. Stay private.
+</div>
