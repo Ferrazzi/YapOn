@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name" translatable="false">YapOn</string>
+    <string name="app_tagline" translatable="false">Talk freely. Stay private</string>
+    <color name="yapon_icon_background">#123A43</color>
+</resources>

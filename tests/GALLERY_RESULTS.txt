@@ -1,0 +1,11 @@
+PASS initial selection empty
+PASS three intentional selections
+PASS selection order
+PASS badge ordinal
+PASS deselect removes and renumbers
+PASS reselection appended
+PASS bounded to ten images
+PASS null rejected without mutation
+PASS explicit-send snapshot independent of clearing
+PASS no alias to mutable internal selection
+GALLERY ASSERTIONS: 10

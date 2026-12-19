@@ -1,0 +1,503 @@
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS portable SHA3 known vector
+PASS portable SHA3 matches JCA across block boundaries
+PASS v3 onion checksum and version verified
+PASS malformed onion version rejected
+PASS clearnet host rejected
+PASS tampered onion checksum rejected
+PASS signed private invitation round trip
+PASS modified capability invalidates signature
+PASS modified onion destination invalidates signature
+PASS identity substitution invalidates signature
+PASS short code cannot trigger public lookup
+PASS unknown contact needs correct capability
+PASS offline QR invite encoding/decoding
+PASS directional AEAD authenticates text
+PASS strict sequence rejects replay
+PASS reflection rejected
+PASS modified ciphertext rejected
+PASS failed authentication does not advance receive sequence
+PASS cross-session replay rejected
+PASS out-of-order record rejected
+PASS correct next sequence accepted
+PASS closed session cannot send
+PASS signed capability negotiated in both handshake directions
+PASS mutual authenticated encrypted stream and reverse response
+PASS recipient decrypts only authenticated stream
+PASS recipient rejection prevents chat
+PASS unexpected destination key fails authenticated handshake
+PASS SOCKS sends literal onion hostname, no system DNS
+PASS non-onion destination rejected before connecting
+PASS missing Tor SOCKS port fails closed
+PASS non-loopback control endpoint rejected
+PASS loopback Tor endpoint parsed
+PASS oversized encrypted record blocked before allocation
+ONION ASSERTIONS: 33
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS encrypted archive round trip
+PASS plaintext marker absent on disk
+PASS wrong archive key rejected
+PASS ciphertext tampering rejected
+PASS path traversal archive identifier blocked
+PASS input size limit enforced
+PASS path separators and bidi control sanitized
+PASS oversize file offer rejected
+PASS oversize avatar rejected
+PASS non-JPEG avatar declaration rejected
+PASS negative chunk index rejected
+PASS out-of-range chunk index rejected
+PASS oversize encoded chunk rejected
+PASS unsolicited chunk ignored
+PASS full chunk transfer and verified receipt
+PASS duplicate offer acknowledged without rewriting
+PASS no bytes stored before recipient consent
+PASS declined transfer stops
+PASS incorrect whole-file digest rejected and partial removed
+PASS partial encrypted file created
+PASS partial cleaned on disconnect
+PASS malicious request to skip file blocks ignored
+PASS premature final receipt in middle of transfer ignored
+PASS maximum chunk authenticates in Onion application protocol
+PASS replayed encrypted media chunk rejected
+PASS maximum chunk fits bounded Tor stream frame
+PASS contact card round trip
+PASS GPS card round trip
+PASS nonfinite coordinate rejected
+PASS invalid coordinate card rejected
+PASS 10000 malformed input fuzz cases completed without unexpected exception
+SECURITY ASSERTIONS: 31
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS two contacts receive independent offers
+PASS both transfers write encrypted chunks concurrently
+PASS reset first session leaves second session active
+PASS second attachment completes after first disconnect
+PASS interrupted attachment has not been acknowledged
+PASS first queued attachment transfers after reconnect
+PASS same remote ID in different contacts produces distinct encrypted blobs
+PASS duplicate retry acknowledged without duplicate storage
+PARALLEL ASSERTIONS: 8
+PASS initial selection empty
+PASS three intentional selections
+PASS selection order
+PASS badge ordinal
+PASS deselect removes and renumbers
+PASS reselection appended
+PASS bounded to ten images
+PASS null rejected without mutation
+PASS explicit-send snapshot independent of clearing
+PASS no alias to mutable internal selection
+GALLERY ASSERTIONS: 10
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS signed handshake nonce supports v1.1 with 192 random bits
+PASS feature nonce retains randomness
+PASS legacy nonce does not enable new frames
+PASS truncated feature marker rejected
+PASS online disabled never reveals foreground state
+PASS background service is not online
+PASS foreground with opt-in reports online
+PASS strict valid privacy and read frames
+PASS invalid control rejected: S 1 0 1
+PASS invalid control rejected: S 1 1 2
+PASS invalid control rejected: R not-a-uuid
+PASS invalid control rejected: Q 9851f1cc-1443-4bc9-96b9-054efb6e9488 extra
+PASS mutual read consent permits receipt
+PASS receipt blocked when either setting off or remote not negotiated
+PASS persist locally viewed message when disconnected
+PASS privacy off prevents offline receipt queue
+PASS legacy session never receives new receipts
+PASS remote opt-out prevents receipt queue
+PASS modern session can queue while waiting for privacy state
+PASS fresh opted-in foreground presence visible
+PASS both sides must opt into online display
+PASS stale presence expires instead of returning false online
+PASS background not online
+PASS partially hidden bubble is not read
+PASS visible bubble qualifies for read
+PASS tall image can be read when most of viewport shows it
+PASS offscreen message is not read
+PASS actual date sorting overrides provider order and respects bound
+PASS modified date fallback and stable ID tie-breaker
+STATUS/GALLERY ASSERTIONS: 29
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS new client recognizes old server and suppresses status frames
+PASS new client still sends legacy text successfully
+PASS old client receives legacy delivery ACK from modern server
+PASS status encrypted/authenticated
+PASS read acknowledgment encrypted/authenticated
+PASS receipt confirmation encrypted/authenticated in reverse direction
+STATUS INTEROP ASSERTIONS: 6
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS deep link preserves signed destination, identity and capability
+PASS original QR invite remains compatible
+PASS link query injection rejected
+PASS link fragment rejected
+PASS malicious authority rejected
+PASS noncanonical base64 padding rejected
+PASS tampered link signature rejected
+PASS short code cannot look up a stranger
+PASS automatic separator after first four
+PASS automatic separator after eight
+PASS automatic separator after twelve
+PASS sixteen digits and leading zeros retained
+PASS paste is bounded
+PASS cursor moves past separators
+PASS Mercator maps equator and prime meridian
+PASS TMS row inversion
+PASS world edges bounded
+PASS offline address distance in metres
+PASS location binary packet round trip
+PASS coordinates-only location when map unavailable
+PASS NaN coordinates rejected
+PASS out-of-range latitude rejected
+PASS out-of-range longitude rejected
+PASS preview requires attribution
+PASS truncated image rejected
+PASS trailing data rejected
+PASS invalid magic rejected
+PASS oversized location rejected before decoding
+PASS location uses existing encrypted attachment protocol
+PASS oversize location offer rejected
+PASS location MIME/type mismatch rejected
+PASS 2000 malformed packets rejected
+OFFLINE INVITE ASSERTIONS: 32
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS 1.3 signed capability keeps 1.1 status marker
+PASS 1.2 capability does not enable deletion
+PASS legacy capability does not enable deletion
+PASS only peer-authored or not-yet-received IDs can be revoked
+PASS delete and acknowledgement bind to UUID
+PASS extra fields in deletion rejected
+PASS invalid acknowledgement rejected
+PASS noncanonical UUID rejected
+PASS signed deletion capability negotiated client side
+PASS mutual authenticated revocation and ACK round trip
+PASS 1.3 client sees 1.2 server: status yes, delete no
+PASS actual 1.2 server accepts new client text
+PASS actual 1.2 client recognizes status in 1.3 server
+PASS 1.3 server still accepts 1.2 client
+PASS tampered encrypted deletion rejected
+PASS authentic deletion survives failed tamper
+PASS replay deletion ciphertext rejected
+PASS transfer is partially in progress
+PASS revocation cancels exact transfer and destroys partial file
+PASS late chunk ignored after cancellation
+PASS tombstoned retry ACK does not resurrect file
+PASS cancellation cannot stop different outgoing ID
+PASS unrelated transfer still completes
+PASS private notification ignores sender and text
+PASS full notification uses sender and message
+PASS lock-screen public fallback excludes sender/text
+PASS private notification aggregates unread count
+PASS preview bounded
+PASS notification route distinguishes message IDs without plaintext
+PASS notification route distinguishes contact IDs
+DELETE/NOTIFICATION ASSERTIONS: 30
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS signed roster verified with three distinct identities
+PASS outsider not in signed roster
+PASS tampered roster rejected
+PASS duplicate member rejected
+PASS duplicate onion rejected
+PASS two-person roster rejected
+PASS membership acceptance signed by member
+PASS acceptance not reusable in another group
+PASS forged refusal rejected
+PASS outsider cannot sign participation
+PASS leave monotonic against replay
+PASS signed leave validated
+PASS pending or departed member cannot exchange group data
+PASS outsider blocked even when designated active
+PASS local IDs isolated by author and group
+PASS group capability retains older protocol markers
+PASS blank group message rejected
+PASS malformed group deletion rejected
+PASS duplicate membership decision rejected
+PASS B authenticates C directly without creator
+PASS B learns C acceptance from C without A
+PASS message delivered directly with A offline
+PASS read receipt returns directly
+PASS C validates signed B acceptance and receives direct group text
+PASS membership converges without centralized state
+PASS old peer detected; only private messages allowed
+PASS 1.3 private text still works
+PASS group attachment offer bound to group
+PASS group avatar offer rejected
+PASS independent fanout transfers to two members
+PASS each member persists its own complete attachment
+PASS group final ACK can be retried
+PASS attachment to unauthorized group blocked
+PASS unrelated group cancellation cannot interrupt transfer
+PASS leaving group removes partial encrypted attachment
+GROUP MESH ASSERTIONS: 35
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS VG14 roster retained
+PASS 300-member roster signed and parsed beyond byte count
+PASS large roster split across several bounded frames
+PASS paged roster complete digest and signature verified
+PASS out-of-order part does not create partial group
+PASS tampered final page rejected
+PASS oversized part count rejected
+PASS short nonterminal part rejected
+PASS 300 signed decisions pass paged synchronization
+PASS every received large-roster decision verified
+PASS member beyond index 255 can exchange group data
+PASS compact receipt bitmap preserves members above index 255
+PASS 300 delivery receipts stored in fewer than 60 encoded bytes
+PASS receipt bitmap rejects index outside roster
+PASS large roster cannot accidentally use legacy invitation frame
+PASS large bundle cannot overflow legacy single frame
+PASS 1.5 feature negotiation preserves 1.4 marker
+PASS actual 1.4 server detected and extended protocol disabled
+PASS 1.4 peer still receives legacy signed group
+PASS asking a friend does not enumerate or expose contacts
+PASS proposal hides subject identity before consent
+PASS requester must explicitly approve opaque proposal
+PASS unrelated sender cannot approve requester proposal
+PASS broker forwards only after receiving signed requester approval
+PASS broker cannot re-use approval with another subject
+PASS other intermediary cannot replay broker proposal
+PASS subject must explicitly approve before grant exists
+PASS targeted grant permits exact approved requester and onion
+PASS intermediary cannot redeem grant
+PASS stolen grant and changed onion rejected
+PASS wrong capability rejected
+PASS expired grant rejected
+PASS wrong subject cannot sign a usable grant
+PASS altered grant signature rejected
+PASS grant cannot be reused with another request
+PASS approved grant forwarded by broker
+PASS requester learns subject only after signed approval
+PASS encrypted snapshot data model preserves pending state and outbox after restart
+PASS persisted idempotency record identifies exact retransmission
+PASS delivery acknowledgement removes only matching frame
+PASS subject revocation prevents further grant forwarding
+PASS requester informed of revocation before adding
+PASS expired presentation, outbox and replay cache removed together
+PASS group-only request requires mutually accepted group route
+PASS group request requires subject approval, no private contact added
+PASS group-only route cannot broker introductions
+PASS all introduction frames fit authenticated transport grammar
+PASS malformed introduction acknowledgement rejected
+PASS expired signed request rejected
+EXPANSION ASSERTIONS: 49
+PASS external content authority
+PASS reject file
+PASS reject https
+PASS reject http
+PASS reject intent
+PASS reject data
+PASS reject own authority
+PASS reject private clipboard
+PASS reject case variants
+PASS reject cross-user URI
+PASS reject missing authority
+PASS link and Unicode preserved
+PASS split preserves all codepoints
+PASS wire UTF-8 limit per frame
+PASS empty text
+PASS oversized UTF-8 rejected
+PASS unpaired surrogate rejected
+PASS maximum text
+PASS photo classification
+PASS audio classification
+PASS file video/mp4
+PASS file application/pdf
+PASS file text/vcard
+PASS file image/svg+xml
+PASS file image/gif
+PASS external cannot masquerade as internal location packet
+PASS invalid MIME normalized
+PASS batch fits conversation
+PASS batch over capacity
+PASS too many attachments
+PASS empty share rejected
+PASS attachment name sanitized
+PASS no avatar injection
+PASS photo must be normalized jpeg
+PASS location injection rejected
+PASS: 35 share assertions
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS V16 nonce advertises old and new features
+PASS V15 peers cannot receive V16 reactions
+PASS direct reaction and ACK grammar
+PASS group reaction target carries original author
+PASS stale remove cannot overwrite newer emoji
+PASS newer removal accepted
+PASS zero revision rejected
+PASS unknown emoji rejected
+PASS direct cannot inject group author
+PASS noncanonical revision rejected
+PASS harmless AV test hash
+PASS exact hash check only
+PASS invalid hash feed rejected
+PASS subdomain of listed phishing domain
+PASS lookalike suffix not flagged
+PASS known list does not flag unrelated links
+PASS invalid domain feed rejected
+PASS bounded HTTP response reads body
+PASS chunked feed response
+PASS no feed redirects
+PASS oversized feed rejected
+PASS truncated feed rejected
+PASS two specific loopback listeners
+PASS reject non-loopback listener
+PASS cached quota matches actual encrypted bytes
+PASS bounded window of blocks in flight before first ACK
+PASS ACK beyond sent window ignored
+PASS duplicate ACK does not enqueue extra blocks
+PASS pipelined transfer exact data
+PASS quota decremented for deleted file
+PASS V16 sender interoperates with actual V15 receiver
+PASS V15 sender interoperates with V16 receiver
+V16 ASSERTIONS: 32
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS ordinary text (Nessun indicatore rilevato)
+PASS mislabeled archive isolated
+PASS EICAR safe demonstration (Firma di contenuto rilevata)
+PASS signature spans read boundary (Firma di contenuto rilevata)
+PASS benign ZIP (Nessun indicatore rilevato)
+PASS EICAR inside ZIP (Firma di contenuto rilevata)
+PASS EICAR inside GZIP (Firma di contenuto rilevata)
+PASS EICAR inside nested archive (Firma di contenuto rilevata)
+PASS archive path traversal isolated (Percorso anomalo nell'archivio)
+PASS truncated ZIP isolated (Archivio ZIP incompleto o non standard)
+PASS ZIP central/local name mismatch (Metadati ZIP incoerenti)
+PASS encrypted ZIP isolated (Archivio cifrato)
+PASS ZIP directory count mismatch isolated (File non ispezionabile o danneggiato)
+PASS unsupported archive isolated (Formato archivio non supportato)
+PASS nested depth limit (Troppi archivi annidati)
+PASS PDF active action indicator (PDF con azioni automatiche)
+PASS PDF without active marker (Nessun indicatore rilevato)
+PASS strict mode executable-like content
+PASS normal mode does not label all executables malware (Nessun indicatore rilevato)
+PASS text with EICAR marker blocked
+PASS compatible signatures imported with skipped reporting
+PASS custom literal signature
+PASS nested exact SHA-256
+PASS invalid pack rejected
+PASS scan pending: no publish or final ACK mode 0
+PASS duplicate END cannot bypass pending scan 0
+PASS clean scan publishes and acknowledges
+PASS scan pending: no publish or final ACK mode 1
+PASS duplicate END cannot bypass pending scan 1
+PASS quarantined blob retained without delivery
+PASS duplicate END returns refusal
+PASS scan pending: no publish or final ACK mode 2
+PASS duplicate END cannot bypass pending scan 2
+PASS session reset cancels scan and removes staging
+PASS scan pending: no publish or final ACK mode 3
+PASS duplicate END cannot bypass pending scan 3
+PASS quarantine overflow/failed persistence deletes staging
+AV ASSERTIONS: 37
+PASS first install requires wizard
+PASS previous version profile skips mandatory wizard
+PASS incomplete profile still requires wizard
+PASS fresh install begins on profile
+PASS recommended protection defaults
+PASS private defaults
+PASS invalid name cannot advance
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS name normalized and validated
+PASS switching AV off disables strict mode
+PASS finish page cannot overflow
+PASS draft restores step and identity
+PASS all draft preferences roundtrip
+PASS back navigation keeps choices
+PASS first page back does not underflow
+PASS name draft survives recreation
+PASS unknown draft version rejected
+PASS invalid page rejected
+PASS trailing data rejected
+PASS invalid persisted name returns to profile
+PASS finish rejects blank name
+PASS final validation normalizes strict/AV dependency
+PASS cleared encrypted draft starts fresh
+SETUP ASSERTIONS: 22
+PASS GPS marker at exact projected center
+PASS east right, north up
+PASS query bounds include GPS
+PASS east antimeridian split
+PASS wrapped point is visible next to east dateline
+PASS west antimeridian split
+PASS wrapped point visible next to west dateline
+PASS polar frame finite and bounded
+PASS nearby road projection to segment
+PASS distant road not falsely near
+PASS road crossing dateline
+PASS nonfinite coordinates rejected
+ATLAS GEOMETRY ASSERTIONS: 12
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS 1.9 encrypted attachments remain readable in 2.0
+PASS legacy queue conversion preserves exact content under new UUID
+PASS legacy conversion never destroys old attachment before commit
+BENCH host encrypted 33.1 MB import: 0.34 s
+PASS 33.1 MB import emits actual byte progress
+PASS new media has authenticated records with bounded overhead
+PASS modern encrypted data authenticates
+PASS new media not stored as plaintext
+PASS wrong media master key rejected
+PASS modern ciphertext tampering rejected
+PASS offer state distinguishes connecting from sending
+PASS bounded data window after recipient acceptance
+PASS interruption cleans partial storage and never reports delivery
+BENCH host 33.1 MB transfer (including restart): 1.09 s
+PASS 33.1 MB transfer completes after reconnect
+PASS recipient receives all 33.1 MB exactly
+PASS new media readable after process recreation
+PASS new-format deletion releases encrypted storage quota
+PASS prune preserves old referenced media and removes unreferenced modern media
+LARGE TRANSFER ASSERTIONS: 17
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS extended SOCKS failure preserved and classified
+PASS rendezvous failure distinguished
+PASS authentication timeout distinguished
+PASS authentication failure is sanitized
+PASS bounded backoff after unsuccessful attempts
+PASS Tor receives time to complete bounded SOCKS and handshake
+PASS pending SOCKS dial reaches proxy
+PASS cancellation interrupts pending SOCKS immediately
+PASS unconfirmed publication not treated as published
+PASS interleaved event does not break command reply
+PASS only UPLOADED confirms the matching service publication
+CONNECTION DIAGNOSTICS ASSERTIONS: 11
+PASS home menu aligns end below toolbar with screen margin
+PASS contact menu opens above a lower row
+PASS short landscape uses scrollable bounded height
+PASS narrow screen reduces width
+PASS RTL menu aligns start and stays inset
+PASS overlap fallback makes cramped menu usable
+PASS non-zero safe insets preserved
+PASS 10000 random window, anchor and scaled menu sizes remain inside the safe frame
+MENU PLACEMENT ASSERTIONS: 8
+Could not load Android Secp256k1. Trying to extract JVM platform specific version.
+PASS real Tor SAFECOOKIE authentication and TAKEOWNERSHIP
+PASS real Tor accepts publication event subscription
+PASS real Tor accepts OnionTrafficOnly SOCKS and returns loopback port
+PASS real Tor temporary isolated update SOCKS
+PASS real Tor restores only onion SOCKS
+PASS real Tor ADD_ONION creates valid v3 service and private key
+PASS Tor onion identity restored from same key
+PASS blocked network cannot confirm Onion publication
+PASS blocked network cannot report bootstrapped
+PASS embedded asset SHA-256 and exact size: world.sqlite.gz
+PASS SQLite integrity
+PASS complete spatial index
+PASS world actual GeoNames populated places
+PASS world actual regional road features
+PASS world actual country polygon parts
+PASS Milano actual regional map data
+PASS Roma actual regional map data
+PASS Torino actual regional map data
+PASS Tokyo actual regional map data
+PASS New York actual regional map data
+PASS Sydney actual regional map data
+PASS every vector feature conforms to renderer format
+ATLAS DATA ASSERTIONS: 13
+
+PASS Android resource compile + link (API 35)
+PASS Java application compilation (Java 17)
+PASS D8 dex generation (min API 26)
+PASS APK metadata: package com.ferra.directchat, version 2.3 (23), label YapOn
+PASS all previous Java sources except MainActivity and Glyph unchanged
+PASS unchanged manifest, protocol, offline atlas and identity
+NOTE: menu rendering and accessibility on physical Android remain to be tested.

@@ -1,0 +1,33 @@
+PASS deep link preserves signed destination, identity and capability
+PASS original QR invite remains compatible
+PASS link query injection rejected
+PASS link fragment rejected
+PASS malicious authority rejected
+PASS noncanonical base64 padding rejected
+PASS tampered link signature rejected
+PASS short code cannot look up a stranger
+PASS automatic separator after first four
+PASS automatic separator after eight
+PASS automatic separator after twelve
+PASS sixteen digits and leading zeros retained
+PASS paste is bounded
+PASS cursor moves past separators
+PASS Mercator maps equator and prime meridian
+PASS TMS row inversion
+PASS world edges bounded
+PASS offline address distance in metres
+PASS location binary packet round trip
+PASS coordinates-only location when map unavailable
+PASS NaN coordinates rejected
+PASS out-of-range latitude rejected
+PASS out-of-range longitude rejected
+PASS preview requires attribution
+PASS truncated image rejected
+PASS trailing data rejected
+PASS invalid magic rejected
+PASS oversized location rejected before decoding
+PASS location uses existing encrypted attachment protocol
+PASS oversize location offer rejected
+PASS location MIME/type mismatch rejected
+PASS 2000 malformed packets rejected
+OFFLINE INVITE ASSERTIONS: 32

@@ -1,0 +1,86 @@
+plugins {
+    id 'com.android.application'
+}
+
+apply from: rootProject.file('gradle/atlas.gradle')
+
+// Tor's AAR also contains a Java-24 TorService that DroidForge/AGP 8.7
+// cannot dex. Only the official executable libtor.so is needed.
+// Resolve the immutable AAR separately from the Java classpath.
+def torJniDir = layout.buildDirectory.dir("generated/torJni")
+def torAarSha256 = '9ffd3a8dab490733e1b29c7966922a9078989cd4ee386201a57d6c39d1403ddc'
+configurations {
+    torDaemon {
+        canBeResolved = true
+        canBeConsumed = false
+        transitive = false
+    }
+}
+android {
+    namespace 'com.ferra.directchat'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.ferra.directchat'
+        minSdk 26
+        targetSdk 34
+        versionCode 31
+        versionName '3.1'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main {
+            jniLibs.srcDir(torJniDir)
+            assets.srcDir(generatedAtlasAssets)
+        }
+    }
+    // Required so Android installs a read-only executable library file.
+    packaging { jniLibs { useLegacyPackaging true } }
+    buildTypes {
+        release { minifyEnabled false; debuggable false }
+    }
+}
+dependencies {
+    torDaemon 'info.guardianproject:tor-android:0.4.9.17@aar'
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'fr.acinq.secp256k1:secp256k1-kmp-jni-android:0.19.0'
+}
+
+def extractTor = tasks.register('extractTorDaemon', Sync) {
+    inputs.files(configurations.torDaemon)
+    inputs.property('expectedSha256', torAarSha256)
+    into(torJniDir)
+    from({ zipTree(configurations.torDaemon.singleFile) }) {
+        include 'jni/*/libtor.so'
+        eachFile { path = path.substring('jni/'.length()) }
+        includeEmptyDirs = false
+    }
+    doFirst {
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        configurations.torDaemon.singleFile.withInputStream { stream ->
+            byte[] buf = new byte[65536]
+            int n
+            while ((n = stream.read(buf)) != -1) digest.update(buf, 0, n)
+        }
+        def actual = digest.digest().encodeHex().toString()
+        if (actual != torAarSha256) throw new GradleException('Tor AAR integrity check failed')
+    }
+    doLast {
+        ['arm64-v8a', 'armeabi-v7a', 'x86_64'].each { abi ->
+            if (!new File(torJniDir.get().asFile, abi + '/libtor.so').isFile()) {
+                throw new GradleException('Tor binary missing for ' + abi)
+            }
+        }
+    }
+}
+tasks.configureEach { t ->
+    if (t.name == 'preBuild' || t.name.startsWith('merge') && t.name.endsWith('Assets')) {
+        t.dependsOn(tasks.named('materializeBundledAtlas'))
+    }
+    if (t.name == 'preBuild' || t.name.endsWith('JniLibFolders') || t.name.endsWith('NativeLibs')) {
+        t.dependsOn(extractTor)
+    }
+}

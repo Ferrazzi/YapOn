@@ -1,0 +1,50 @@
+PASS VG14 roster retained
+PASS 300-member roster signed and parsed beyond byte count
+PASS large roster split across several bounded frames
+PASS paged roster complete digest and signature verified
+PASS out-of-order part does not create partial group
+PASS tampered final page rejected
+PASS oversized part count rejected
+PASS short nonterminal part rejected
+PASS 300 signed decisions pass paged synchronization
+PASS every received large-roster decision verified
+PASS member beyond index 255 can exchange group data
+PASS compact receipt bitmap preserves members above index 255
+PASS 300 delivery receipts stored in fewer than 60 encoded bytes
+PASS receipt bitmap rejects index outside roster
+PASS large roster cannot accidentally use legacy invitation frame
+PASS large bundle cannot overflow legacy single frame
+PASS 1.5 feature negotiation preserves 1.4 marker
+PASS actual 1.4 server detected and extended protocol disabled
+PASS 1.4 peer still receives legacy signed group
+PASS asking a friend does not enumerate or expose contacts
+PASS proposal hides subject identity before consent
+PASS requester must explicitly approve opaque proposal
+PASS unrelated sender cannot approve requester proposal
+PASS broker forwards only after receiving signed requester approval
+PASS broker cannot re-use approval with another subject
+PASS other intermediary cannot replay broker proposal
+PASS subject must explicitly approve before grant exists
+PASS targeted grant permits exact approved requester and onion
+PASS intermediary cannot redeem grant
+PASS stolen grant and changed onion rejected
+PASS wrong capability rejected
+PASS expired grant rejected
+PASS wrong subject cannot sign a usable grant
+PASS altered grant signature rejected
+PASS grant cannot be reused with another request
+PASS approved grant forwarded by broker
+PASS requester learns subject only after signed approval
+PASS encrypted snapshot data model preserves pending state and outbox after restart
+PASS persisted idempotency record identifies exact retransmission
+PASS delivery acknowledgement removes only matching frame
+PASS subject revocation prevents further grant forwarding
+PASS requester informed of revocation before adding
+PASS expired presentation, outbox and replay cache removed together
+PASS group-only request requires mutually accepted group route
+PASS group request requires subject approval, no private contact added
+PASS group-only route cannot broker introductions
+PASS all introduction frames fit authenticated transport grammar
+PASS malformed introduction acknowledgement rejected
+PASS expired signed request rejected
+EXPANSION ASSERTIONS: 49

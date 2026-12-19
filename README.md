@@ -152,6 +152,10 @@ L'atlante incluso contiene dati Natural Earth e GeoNames: confini, strade
 principali/regionali e località nel mondo. L'app non deve scaricare mappe né
 contattare un geocoder remoto; la via può essere inserita manualmente.
 
+Nel repository l’archivio compresso è conservato in tre parti binarie in
+`app/atlas/`. Gradle le ricompone e verifica dimensione e SHA-256 prima
+del packaging. Il file nell’APK è identico, senza download aggiuntivi.
+
 Non è un database completo di OpenStreetMap o un navigatore con tutti
 i numeri civici. Se si sceglie un navigatore esterno, quell'app può usare
 Internet. Provenienza, attribuzioni e riproducibilità:
@@ -217,6 +221,9 @@ usa la stessa firma dell'APK installato; non disinstallare l'app se vuoi
 conservare chat e identità. Il repository non contiene chiavi di firma
 private. Per la produzione usa una firma release tua.
 
+`materializeBundledAtlas` ricostruisce l’atlante incluso da parti locali e
+lo inserisce negli asset generati. Non richiede connessione a servizi di mappe.
+
 ### Test
 
 ```sh
@@ -243,6 +250,7 @@ Procedura su dispositivi: [COLLAUDO.txt](COLLAUDO.txt).
 YapOn/
 ├── app/
 │   ├── build.gradle
+│   ├── atlas/               # Atlante compresso in parti
 │   └── src/main/
 │       ├── java/com/ferra/directchat/
 │       ├── res/
@@ -250,7 +258,7 @@ YapOn/
 │       └── AndroidManifest.xml
 ├── branding/                # Identità visiva
 ├── docs/                    # Documentazione e storico
-├── gradle/wrapper/
+├── gradle/                  # Wrapper e ricomposizione atlante
 ├── tests/                   # Suite automatizzata e risultati storici
 ├── tools/                   # Generazione/verifica atlante offline
 ├── AUDIT_SICUREZZA.md

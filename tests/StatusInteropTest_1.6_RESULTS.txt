@@ -1,0 +1,7 @@
+PASS new client recognizes old server and suppresses status frames
+PASS new client still sends legacy text successfully
+PASS old client receives legacy delivery ACK from modern server
+PASS status encrypted/authenticated
+PASS read acknowledgment encrypted/authenticated
+PASS receipt confirmation encrypted/authenticated in reverse direction
+STATUS INTEROP ASSERTIONS: 6

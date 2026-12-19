@@ -1,0 +1,36 @@
+PASS signed roster verified with three distinct identities
+PASS outsider not in signed roster
+PASS tampered roster rejected
+PASS duplicate member rejected
+PASS duplicate onion rejected
+PASS two-person roster rejected
+PASS membership acceptance signed by member
+PASS acceptance not reusable in another group
+PASS forged refusal rejected
+PASS outsider cannot sign participation
+PASS leave monotonic against replay
+PASS signed leave validated
+PASS pending or departed member cannot exchange group data
+PASS outsider blocked even when designated active
+PASS local IDs isolated by author and group
+PASS group capability retains older protocol markers
+PASS blank group message rejected
+PASS malformed group deletion rejected
+PASS duplicate membership decision rejected
+PASS B authenticates C directly without creator
+PASS B learns C acceptance from C without A
+PASS message delivered directly with A offline
+PASS read receipt returns directly
+PASS C validates signed B acceptance and receives direct group text
+PASS membership converges without centralized state
+PASS old peer detected; only private messages allowed
+PASS 1.3 private text still works
+PASS group attachment offer bound to group
+PASS group avatar offer rejected
+PASS independent fanout transfers to two members
+PASS each member persists its own complete attachment
+PASS group final ACK can be retried
+PASS attachment to unauthorized group blocked
+PASS unrelated group cancellation cannot interrupt transfer
+PASS leaving group removes partial encrypted attachment
+GROUP MESH ASSERTIONS: 35

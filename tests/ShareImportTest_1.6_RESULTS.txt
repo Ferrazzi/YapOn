@@ -1,0 +1,36 @@
+PASS external content authority
+PASS reject file
+PASS reject https
+PASS reject http
+PASS reject intent
+PASS reject data
+PASS reject own authority
+PASS reject private clipboard
+PASS reject case variants
+PASS reject cross-user URI
+PASS reject missing authority
+PASS link and Unicode preserved
+PASS split preserves all codepoints
+PASS wire UTF-8 limit per frame
+PASS empty text
+PASS oversized UTF-8 rejected
+PASS unpaired surrogate rejected
+PASS maximum text
+PASS photo classification
+PASS audio classification
+PASS file video/mp4
+PASS file application/pdf
+PASS file text/vcard
+PASS file image/svg+xml
+PASS file image/gif
+PASS external cannot masquerade as internal location packet
+PASS invalid MIME normalized
+PASS batch fits conversation
+PASS batch over capacity
+PASS too many attachments
+PASS empty share rejected
+PASS attachment name sanitized
+PASS no avatar injection
+PASS photo must be normalized jpeg
+PASS location injection rejected
+PASS: 35 share assertions

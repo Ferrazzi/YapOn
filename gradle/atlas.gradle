@@ -1,0 +1,47 @@
+// The private Git transport has an upload-size limit. The bundled atlas is
+// stored in 3 binary parts, then restored verbatim for Android packaging.
+// No downloads, network requests or Python tooling are needed for Gradle.
+def atlasParts = (0..2).collect { n ->
+    project.file("atlas/world.sqlite.gz.part-" + String.format(java.util.Locale.ROOT, "%03d", n))
+}
+def atlasSha256 = '628f84333a9a465f3d9027267006072c963ff8fbd9a81ce744bd782068e58ce7'
+def atlasSize = 18141301L
+ext.generatedAtlasAssets = layout.buildDirectory.dir('generated/yaponAtlasAssets')
+def atlasOutput = generatedAtlasAssets.map { it.file('atlas/world.sqlite.gz') }
+
+tasks.register('materializeBundledAtlas') {
+    inputs.files(atlasParts)
+    inputs.property('expectedSize', atlasSize)
+    inputs.property('expectedSha256', atlasSha256)
+    outputs.file(atlasOutput)
+    doLast {
+        def target = atlasOutput.get().asFile
+        target.parentFile.mkdirs()
+        def tmp = new File(target.parentFile, target.name + '.tmp')
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        long total = 0
+        try {
+            tmp.withOutputStream { out ->
+                byte[] buffer = new byte[65536]
+                atlasParts.each { part ->
+                    if (!part.isFile()) throw new GradleException("Missing offline atlas part: " + part.name)
+                    part.withInputStream { input ->
+                        int n
+                        while ((n = input.read(buffer)) != -1) {
+                            total += n
+                            if (total > atlasSize) throw new GradleException('Offline atlas size mismatch')
+                            digest.update(buffer, 0, n)
+                            out.write(buffer, 0, n)
+                        }
+                    }
+                }
+            }
+            if (total != atlasSize || digest.digest().encodeHex().toString() != atlasSha256) {
+                throw new GradleException('Offline atlas integrity check failed')
+            }
+            java.nio.file.Files.move(tmp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            tmp.delete()
+        }
+    }
+}

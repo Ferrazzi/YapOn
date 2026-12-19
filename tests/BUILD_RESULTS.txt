@@ -1,0 +1,26 @@
+VEYLO 1.6 — verifica release
+PASS: compilazione Java con Android SDK 35 e dipendenze reali.
+PASS: AAPT2 compile + link del manifest 1.6.
+PASS: D8 classes.dex dell'applicazione.
+PASS: 64 asserzioni di protocollo e sicurezza.
+PASS: 7 verifiche con vero Tor Linux, con rete bloccata: autenticazione,
+      identità, apertura e ripristino SOCKS temporaneo per le sole firme.
+PASS: 8 asserzioni trasferimento parallelo.
+PASS: 10 test selezione immagini.
+PASS: 29 asserzioni privacy, frame, viewport e ordine recenti.
+PASS: 6 asserzioni interop handshake precedente in entrambe le direzioni.
+PASS: 32 asserzioni inviti, formattazione codice e posizione.
+PASS: 30 asserzioni revoca/compatibilità, trasferimenti e notifiche.
+PASS: 35 asserzioni gruppi.
+PASS: 49 asserzioni espansione gruppi e presentazioni.
+PASS: 35 asserzioni Sharesheet (regole URI, MIME, testo, quote).
+PASS: 32 asserzioni nuove (reazioni, indicatori sicurezza, parser feed,
+      finestra 8 blocchi, quote cifrate, trasferimenti 1.5↔1.6 reali nel
+      test host).
+TOTALE: 337 verifiche host.
+NOT RUN: assembleDebug AGP completo (plugin assente nella cache offline).
+NOT RUN: UI, tastiera, Android Sharesheet, rotazione e ciclo servizio su
+         dispositivi Android reali; reazioni e consegna su telefoni reali.
+NOT RUN: download reale dei feed SI-CERT via Tor pubblico su Android,
+         benchmark MB/s su Tor, audit dinamico indipendente.
+La protezione è un filtro di indicatori noti, non un antivirus completo.

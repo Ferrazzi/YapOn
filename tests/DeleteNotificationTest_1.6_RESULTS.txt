@@ -1,0 +1,31 @@
+PASS 1.3 signed capability keeps 1.1 status marker
+PASS 1.2 capability does not enable deletion
+PASS legacy capability does not enable deletion
+PASS only peer-authored or not-yet-received IDs can be revoked
+PASS delete and acknowledgement bind to UUID
+PASS extra fields in deletion rejected
+PASS invalid acknowledgement rejected
+PASS noncanonical UUID rejected
+PASS signed deletion capability negotiated client side
+PASS mutual authenticated revocation and ACK round trip
+PASS 1.3 client sees 1.2 server: status yes, delete no
+PASS actual 1.2 server accepts new client text
+PASS actual 1.2 client recognizes status in 1.3 server
+PASS 1.3 server still accepts 1.2 client
+PASS tampered encrypted deletion rejected
+PASS authentic deletion survives failed tamper
+PASS replay deletion ciphertext rejected
+PASS transfer is partially in progress
+PASS revocation cancels exact transfer and destroys partial file
+PASS late chunk ignored after cancellation
+PASS tombstoned retry ACK does not resurrect file
+PASS cancellation cannot stop different outgoing ID
+PASS unrelated transfer still completes
+PASS private notification ignores sender and text
+PASS full notification uses sender and message
+PASS lock-screen public fallback excludes sender/text
+PASS private notification aggregates unread count
+PASS preview bounded
+PASS notification route distinguishes message IDs without plaintext
+PASS notification route distinguishes contact IDs
+DELETE/NOTIFICATION ASSERTIONS: 30

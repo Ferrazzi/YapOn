@@ -1,0 +1,9 @@
+PASS two contacts receive independent offers
+PASS both transfers write encrypted chunks concurrently
+PASS reset first session leaves second session active
+PASS second attachment completes after first disconnect
+PASS interrupted attachment has not been acknowledged
+PASS first queued attachment transfers after reconnect
+PASS same remote ID in different contacts produces distinct encrypted blobs
+PASS duplicate retry acknowledged without duplicate storage
+PARALLEL ASSERTIONS: 8

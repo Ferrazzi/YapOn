@@ -1,0 +1,556 @@
+YAPON 3.1 — COLLAUDO CHAT E PROFILI
+1. Disconnettere il destinatario. Inviare testo, foto, video e posizione.
+   Verificare nome e stato non disponibile, coda e retry (conto alla
+   rovescia solo se il backoff è effettivamente programmato).
+2. Scollegare Internet sul mittente, poi riattivarlo: lo stato deve
+   indicare correttamente la rete locale, non un errore del destinatario.
+3. Ricollegare il destinatario senza aprire l'app (dopo l'eventuale primo
+   sblocco), controllare progresso durante trasferimenti, conferme e
+   spunte; niente diagnostica tecnica nelle bolle.
+4. Menu chat singola e gruppo, menu rubrica, tap avatar e nome: nessun
+   editor del profilo altrui né allegato duplicato. La graffetta continua
+   a funzionare. Profilo personale e nuovi inviti QR/link invariati.
+5. Aggiornare una 3.0 con override locali: foto ricevuta o iniziale,
+   nome ricevuto al prossimo collegamento autenticato; tutte le chat
+   e la propria identità restano disponibili.
+6. Verificare tema chiaro/scuro, schermo stretto, gruppi con partecipanti
+   offline, cancellazione di messaggi ancora in coda.
+
+YAPON 3.0 — COLLAUDO AVVIO AUTOMATICO
+1. Aggiornare senza disinstallare sui due telefoni. Verificare che il
+   profilo, codice, Onion e chat siano invariati. In Impostazioni →
+   Rete Tor e background, abilitare Tor e Avvio automatico; consentire
+   attività in background nelle impostazioni batteria Android.
+2. Spegnere un dispositivo. Dall'altro inviare un testo e un video:
+   rimangono in coda, non consegnati. Accendere e sbloccare il destinatario
+   senza aprire YapOn. Attendere la connessione Tor/pubblicazione Onion.
+   Verificare scaricamento, consegna e notifica a schermo spento.
+3. Ripetere spegnendo/riaccendendo il mittente con un invio accodato,
+   poi collegare il destinatario. Controllare ripresa e nessun doppione.
+4. Ripetere con Wi-Fi spento all'avvio, poi riattivare Internet.
+5. Disattivare Avvio automatico, riavviare e sbloccare: Tor non deve
+   connettersi finché non viene aperto YapOn. Riaprire e verificare.
+6. Riattivare Avvio automatico, sospendere Tor, spegnere/riaccendere:
+   la sospensione deve essere rispettata. Riattivare Tor manualmente.
+7. Verificare anche aggiornamento APK con auto-start abilitato e una
+   installazione senza profilo configurato. Non avviare il microfono/GPS.
+8. Testare con notifica servizio nascosta ma avvisi messaggi abilitati.
+   Dopo arresto forzato Android può richiedere l'apertura manuale.
+Questi test vanno eseguiti su dispositivi fisici; i test host controllano
+manifest, decisione di avvio, migrazione e regressioni del protocollo.
+
+YAPON 2.9 — COLLAUDO COMPOSER DINAMICO
+1. Campo vuoto: pulsanti emoji, allegato, audio. Digitare e cancellare più
+   volte rapidamente: il pulsante alterna microfono/invio con transizioni,
+   la graffetta si ritrae e riappare senza cambiare focus o perdere caratteri.
+2. Inviare messaggi consecutivi e multilinea: tastiera resta aperta,
+   chat va all'ultimo messaggio. Con una bozza, cancellarla per ritrovare la graffetta.
+3. Toccare emoji: tastiera si chiude, pannello locale appare. Inserire emoji
+   al cursore, sostituire una selezione, cancellare un'emoji composta,
+   cambiare categoria. Tornare alla tastiera con l'icona e premere Back.
+4. Toccare audio/video a campo vuoto, poi tenere premuto audio. Concedere
+   il permesso se richiesto, verificare timer e invia/annulla. Cambiare chat,
+   spegnere schermo o uscire dall'app: il microfono si ferma.
+5. Tenere premuto video: videocamera Android, registrare e confermare.
+   Verificare che il video sia un allegato apribile; annullare una seconda
+   registrazione. Provare una videocamera che non restituisce l'output.
+6. Ripetere con tema scuro, landscape, caratteri grandi e animazioni di
+   sistema disattivate. Provare le transizioni rapide e il ritorno da camera.
+7. Verificare che privacy, indicatori attività, trasferimenti e coda 2.8
+   funzionino come prima. Nessun test UI su telefono eseguito qui.
+
+YAPON 2.8 — COLLAUDO INDICATORI ATTIVITÀ / NOTIFICHE
+1. Aggiornare entrambi i telefoni senza disinstallare. Attivare
+   Impostazioni → Privacy → Indicatori di attività su entrambi.
+2. Aprire la chat fra due contatti, attendere collegamento Tor.
+   Scrivere: il destinatario vede lo stato senza il testo digitato.
+   Fermarsi, inviare, cancellare il testo, cambiare chat: lo stato sparisce
+   automaticamente, anche se il pacchetto di stop va perso.
+3. Registrare un vocale, annullare, registrare e inviare: verificare gli stati.
+4. Inviare file/foto di grandi dimensioni: verificare solo durante il
+   trasferimento effettivo, non durante la coda offline. Provare background.
+5. Disattivare la preferenza su uno dei due: niente indicatori in entrambe
+   le direzioni. Ripetere con peer 2.7: chat e allegati restano compatibili.
+6. Gruppo: verificare nome del membro, più membri contemporanei, nessuna
+   condivisione di stati fuori dal gruppo.
+7. Impostazioni → Notifiche → Stato connessione Tor: nascondere soltanto
+   il canale di servizio Android. Lasciare abilitati gli avvisi messaggi.
+   Verificare a schermo spento e dopo il ritorno nell'app. Ripetere
+   disattivando gli avvisi trasferimenti.
+8. Ripetere i test 2.7 per annullamento della coda.
+I test Android su dispositivi fisici sono da eseguire.
+
+YapOn 2.7 — prove coda (destinatario offline)
+1. Accoda testo e APK nuovi. Pressione lunga -> cestino -> Annulla invio.
+   Devono sparire subito e il contatore diminuire senza attendere Tor.
+2. Elimina per tutti un messaggio mai trasmesso: nessuna revoca da accodare.
+   Se il messaggio è precedente alla 2.7 o una trasmissione era iniziata,
+   prova entrambe le scelte leggendo le conferme.
+3. Tocca notifica YapOn -> In coda: verifica contatori separati, annulla
+   una voce e poi tutti gli invii. Riavvia l'app: non ricompaiono.
+4. Usa Elimina per tutti su un messaggio già trasmesso, con destinatario
+   offline. Deve comparire in Cancellazioni remote. Annulla: l'avviso
+   sparisce e il contatore scende; il destinatario conserva eventuali copie.
+5. Prova revoche vecchie senza avviso in chat e revoche di gruppo.
+6. Riconnetti il destinatario durante la conferma di annullamento: se
+   un invio è stato consegnato nel frattempo non va eliminato come in coda.
+7. Annulla tutti in più chat e durante un trasferimento file; verifica
+   che messaggi non selezionati restino. In corso: dati già ricevuti
+   non possono essere ritirati con il semplice annullamento locale.
+8. Cancella chat con richieste in attesa, verifica notifica e riavvio.
+
+YapOn 2.6 — test su due dispositivi, aggiornare entrambi
+1. Abilitare Tor e ricerca messaggi in background; consentire notifiche.
+2. Nelle impostazioni Rete Tor e background > Ricezione a schermo spento:
+   confermare esclusione ottimizzazione batteria su entrambi.
+3. Dalla home di Android, lasciare il destinatario in background, poi
+   spegnere lo schermo: inviare testo e file da altro telefono; verificare
+   notifica e consegna senza riaprire l'app.
+4. Mettere entrambi in background; alternare Wi-Fi/rete cellulare e modalità
+   aereo; verificare riconnessione e consegna delle code.
+5. Destinatario torna raggiungibile ma il suo Onion non è ancora pubblicato:
+   verificare che la ricerca periodica possa aprire il collegamento al mittente.
+6. Disabilitare la ricerca attiva: verificare ricezione passiva e invii in coda.
+7. Sospendere Tor dall'app e arrestarla forzatamente dalle impostazioni Android:
+   verificare che non riparta da sola; riaprendo, riprendono le code se Tor attivo.
+8. Test con 5+ contatti, file grande e una chat attiva; le sonde non devono
+   interrompere trasferimenti; verificare consumo a schermo spento.
+ 
+YapOn 2.5 — prove aggiuntive su due telefoni
+1. Allega PDF e APK: tocco -> Apri con, APK -> conferma + installer; verifica senza salvare prima.
+2. L'app esterna non riceve accesso in scrittura, il grant scade dopo 15 minuti.
+3. Pressione lunga su un file -> seleziona altre righe con un tap (testo, foto, audio, file), contatore corretto, niente apertura/riproduzione durante selezione.
+4. Deseleziona una riga e prova Indietro; riapri la selezione.
+5. Seleziona 3 messaggi misti -> Elimina per me, annulla e conferma; verifica che altri messaggi e allegati inoltrati restino.
+6. Seleziona 2 messaggi propri -> Elimina per tutti; prova con destinatario offline, poi riconnettilo; verifica richieste, spunte e tombstone. Ripeti in un gruppo.
+7. Seleziona più file -> menu Salva allegati -> cartella, verifica nome, contenuto, MIME. Annulla selettore e riprova.
+8. Seleziona testo multiplo -> Copia/Inoltra, verifica ordine. Ricevi un nuovo messaggio mentre selezioni.
+9. Apri allegato, elimina dalla chat, verifica che ulteriori letture dal grant non siano possibili; le copie già create da altre app non sono revocabili.
+10. Invia con app destinataria in background; prova anche il destinatario offline e il successivo ritorno di entrambi online. Il mittente conserva i file accodati cifrati.
+ 
+YAPON 2.4 — COLLAUDO PRESENTAZIONI E CONTATTI
+1. Da Nuovo contatto e dai tre puntini Home aprire Presentazioni private:
+   pagina intera, tornare indietro, provare tema scuro e caratteri grandi.
+2. Verificare che gli elementi Non accettata precedenti siano in Cronologia:
+   eliminare uno, riavviare, verificare che non ricompaia; poi Svuota.
+3. Con tre telefoni A/B/C (B ha entrambi nella rubrica): B sceglie
+   Presenta un contatto, C, A, conferma. A vede proposta senza identità
+   di C; A autorizza, C riceve richiesta e decide. Solo dopo consenso
+   C, A vede il contatto e può aggiungerlo/aprire chat.
+4. A chiede un contatto a B; B vede Scegli contatto direttamente nella
+   pagina. Ripetere conferma, autorizzazioni e aggiunta.
+5. In chat singola approvata, graffetta > Contatto: scegliere un contatto
+   YapOn oppure Rubrica del telefono, senza divulgare la rubrica.
+6. Rifiutare una richiesta e verificare Cronologia. Annullare una
+   presentazione in attesa, poi verificare che non torni al riavvio.
+7. Revocare un invito non usato, anche dopo che il mediatore ha eliminato
+   la cronologia: verificare che non sia possibile usarlo dopo la revoca.
+8. Svuotare Cronologia con azioni pendenti: non devono scomparire.
+   Nessuna cancellazione di chat o contatti aggiunti.
+9. Provare Tor in connessione/sospeso: nuove proposte possono rimanere
+   in coda; l'autorizzazione firmata richiede Tor pronto.
+10. Aggiornare tutti dalla 2.3 senza disinstallare (stessa firma Android).
+    
+YAPON 2.3 — COLLAUDO MENU
+1. Aprire i tre puntini Home: icone, bordi arrotondati, margini, separatori.
+2. Verificare tutte e cinque le azioni Home; tap esterno e Indietro chiudono il menu.
+3. Aprire menu chat singola e gruppo; verificare azioni e conferme di eliminazione.
+4. Tenere premuto un messaggio e aprire i tre puntini; provare salvataggio,
+   reazione, verifica identità e cancellazione secondo disponibilità.
+5. Tenere premuta una riga contatto/gruppo; verificare menu contestuale.
+6. Ripetere in tema scuro, landscape, con caratteri grandi e tastiera aperta.
+7. Verificare che un cambio schermata/rotazione chiuda il menu e che
+   la protezione screenshot attiva valga anche per il menu.
+8. Installare sopra 2.2 con stessa firma senza disinstallare; chat e contatti invariati.
+   
+YAPON 2.2 — COLLAUDO REBRAND
+1. Installare sopra Veylo 2.1 usando la stessa firma, senza disinstallare.
+2. Verificare nome e icona nella Home, nel menu Condividi e nelle notifiche.
+3. Controllare Impostazioni > Informazioni e Configurazione guidata.
+4. Verificare che chat, contatti, preferenze, QR e identità siano invariati.
+5. Con un contatto ancora su Veylo 2.1, scambiare messaggi e allegati.
+
+VEYLO 2.1 — COLLAUDO CONNESSIONE CON DUE TELEFONI
+1. Aggiornare entrambi dalla 2.0 senza disinstallare. Non sostituire i contatti.
+2. Su entrambi: Impostazioni > Rete Tor e background > Diagnostica Tor.
+   Attendere Tor connesso e, se possibile, pubblicazione Onion confermata.
+   Verificare servizio attivo, restrizioni batteria, coda.
+3. Dalla chat del mittente, aprire menu > Dettagli connessione e premere
+   Riprova. Attendere la verifica privata. Mandare un testo di prova.
+4. Una volta consegnato il testo, inviare un piccolo file e poi quello di
+   33,1 MB. Verificare barra, verifica finale, consegna.
+5. Se rimane in attesa, leggere il motivo SOCKS e il tempo trascorso nella
+   diagnostica. F0 non prova che il telefono sia spento: può anche esserci
+   un problema di pubblicazione/descrittore. F2/F3/F7 indicano problemi
+   del percorso. In caso di identità non valida controllare l'invito senza
+   accettare o sostituire automaticamente le chiavi.
+6. Spegnere la rete del destinatario; i file e i testi restano in attesa
+   senza falsa spunta. Riattivare rete e Tor, verificare riprova.
+7. Testare cambio Wi-Fi/5G, due contatti pendenti (uno offline), annullamento
+   del tentativo con Riprova, sospensione e riavvio Tor.
+8. Testare in background con restrizioni batteria escluse. Un sistema
+   Android può comunque terminare o sospendere il servizio.
+9. Verificare che l'antivirus, le mappe, la privacy e il protocollo 2.0
+   restino invariati. Nessun fallback fuori Tor.
+10. I test host e D8 non dimostrano raggiungibilità effettiva via Tor.
+
+VEYLO 2.0 — COLLAUDO TRASFERIMENTI
+1. Aggiornare entrambi i dispositivi dalla 1.9 senza cancellare dati.
+   Verificare che profilo, vecchie chat, avatar e allegati si aprano ancora.
+2. Verificare Tor connesso su entrambi, inviare testo e foto, poi un file
+   da 33 MB. Controllare preparazione, barra, byte, percentuale, verifica e
+   conferma di consegna. Misurare il tempo sui telefoni, non confrontarlo
+   direttamente con il benchmark locale.
+3. Provare la condivisione da un file manager: progressione della preparazione
+   e destinazione corretta. Provare annullamento, file troppo grande e quota.
+4. Mettere il destinatario offline: nessuna spunta di consegna, stato distinto
+   dall'attesa rete Tor. Ricollegarlo e attendere invio automatico.
+   Provare Riprova invio dal menu del messaggio; non disabilita Tor.
+5. Durante la trasmissione spegnere/riaccendere la rete e verificare retry
+   e integrità del file ricevuto (hash). Può ripartire da 0.
+6. Inviare testo mentre il file è in trasferimento; verificare risposta UI.
+   Mandare l'app in background; provare ricezione e notifiche.
+7. Verificare vecchio allegato in attesa su 1.9: 2.0 lo ottimizza senza
+   cancellare la chat. Provare anche spazio locale quasi esaurito.
+8. Antivirus attivo normale: inviare APK Veylo; se bloccato verificare
+   quarantena, motivazione e firme. In modalità rigorosa l'APK deve
+   essere isolato. Non disabilitare la protezione per provare.
+9. Ritorno rete Tor, mappe, privacy, reazioni, gruppi e notifiche immutati.
+10. Non eseguire downgrade: i nuovi allegati usano il formato locale 2.0.
+    I test host e D8 non sostituiscono il collaudo Android reale.
+
+VEYLO 1.9 — COLLAUDO MAPPE E IMPOSTAZIONI
+1. Aggiornare dalla 1.8 senza cancellare dati; verificare profilo, chat,
+   contatti, privacy, notifiche, Tor, antivirus e wizard.
+2. Aprire Impostazioni dal menu e Profilo; navigare in ogni sezione, indietro
+   e di nuovo avanti; controllare le scelte salvate e i temi chiaro/scuro.
+3. Nuova installazione: finire il wizard senza download o importazioni mappe.
+4. Disattivare Wi-Fi e rete mobile; aprire Mappe offline per la prima volta.
+   La cartografia deve comparire a partire dai dati incorporati.
+5. Con GPS disponibile: preparare una posizione, verificare marker, località,
+   coordinate, modifica manuale indirizzo e anteprima cartografica. Annullare;
+   riprovare, inviare a un secondo dispositivo quando Tor torna raggiungibile.
+6. Aprire la scheda posizione e provare zoom, indietro, rotazione schermo.
+   Verificare che non partano richieste di rete cartografica.
+7. Aprire posizione ricevuta vecchia e nuova, con e senza immagine; verificare
+   visualizzazione locale. Opzione app esterna: conferma sulla privacy.
+8. Verificare GPS rifiutato, mancanza di fix, spazio insufficiente e
+   compatibilità dell'eventuale cartografia importata nella vecchia release.
+9. Verificare leggibilità attribuzioni e i limiti di copertura regionale.
+10. Testare su dispositivo fisico: i test host non sostituiscono il collaudo UI.
+
+VEYLO 1.8 — COLLAUDO CONFIGURAZIONE GUIDATA
+1. Su dispositivo di prova o profilo Android distinto, nuova installazione.
+   Deve aprire il wizard 1/5 (non cancellare i dati del telefono principale).
+2. Inviare nome vuoto o non valido: non avanza. Inserire pseudonimo,
+   andare avanti, indietro, ruotare il telefono e verificare il draft.
+3. Attivare/disattivare AV e modalità rigorosa; verificare dipendenza.
+4. Privacy: variare anteprima, spunte, online, screenshot e avatar.
+5. Premere esplicitamente Consenti per notifiche/microfono/foto/posizione,
+   provare rifiuto, foto selezionate e posizione approssimativa, ritorno da
+   impostazioni Android. Continuare anche senza alcun permesso.
+   Nessun avvio registrazione o GPS in risposta al permesso del wizard.
+6. Chiudere prima della fine e riaprire: wizard riprende scelte e passo
+   salvati. Verificare che non parta Tor prima della conferma.
+7. Riepilogo: provare Tor disattivato, poi completo e avviare dalle impostazioni.
+   Provare gestione batteria e informazioni sulla mappa integrata.
+8. Confermare, riaprire: wizard non si ripete; impostazioni coerenti
+   con le scelte. Se notifiche saltate, nessun popup automatico dopo conferma.
+9. Aggiornare sopra 1.7 senza cancellare dati: profilo, rubrica, chat, identità,
+   quarantena, preferenze e Tor restano invariati. Nessun wizard obbligatorio.
+10. Impostazioni > Configurazione guidata: precompilata con valori
+    correnti. Annullare senza cambiare preferenze, riprovare salvando.
+11. Inviare/ricevere tra due telefoni, verificare notifiche, audio, foto,
+    GPS, antivirus e attività in background con i permessi scelti.
+12. Verifica visiva su schermo piccolo e grande, tema chiaro/scuro,
+    tastiera aperta, testo grande e landscape.
+
+VEYLO 1.7 — COLLAUDO ANTIVIRUS SU ANDROID
+1. Compilare in DroidForge e installare sopra 1.6; conservare profilo/chat.
+2. Privacy e sicurezza > Antivirus locale: attivare. Controllare stato Tor
+   e aggiornamento manuale/automatico. Disattivare e riattivare.
+3. Da un secondo dispositivo inviare testo, foto, audio, ZIP innocuo e
+   documenti. Devono arrivare automaticamente; spunta finale dopo analisi.
+4. Usare ESCLUSIVAMENTE una firma di prova EICAR innocua (o il test incluso)
+   in un documento, in ZIP e GZIP. Controllare rifiuto mittente, notifica
+   privata, assenza del file in chat e presenza in quarantena.
+5. Con un archivio non supportato/cifrato verificare esito "Non ispezionabile".
+6. Riavviare l'app e telefono: quarantena persistente. Eliminare un file
+   e svuotare; non devono esserci azioni di apertura o esportazione.
+7. Importare definizioni di test .ndb/.hsb da fonte fidata; verificare i
+   conteggi. Un pacchetto invalido non deve sostituire quello precedente.
+8. Modalità rigorosa: inviare un APK innocuo. Deve essere isolato. Con
+   modalità normale il formato valido non è rifiutato solo perché APK.
+9. Ricevere allegati in background, durante scansione inviare testo;
+   scollegare Tor mentre la scansione è in corso, riconnettere e ritentare.
+10. Disattivando protezione non vengono fatte nuove scansioni antivirus;
+    quelle già iniziate non vengono scavalcate. Restano i controlli di base.
+11. Verificare prestazioni su 5/20/64 MiB su Wi-Fi/5G. Nessun malware reale
+    da scaricare o eseguire. Test host e note in TEST_1.7_RESULTS.txt.
+
+VEYLO 1.6 — COLLAUDO SU ANDROID
+
+NUOVE VERIFICHE 1.6
+1. Da Galleria, browser, file manager: Condividi > Veylo. Controllare
+   testo/link, foto singola verticale, foto multiple, PDF, audio e video.
+2. Scegliere un contatto/gruppo e confermare. Verificare che si apra la
+   chat corretta e che riceva tutti gli elementi anche dopo aver chiuso Veylo.
+3. Annullare prima e durante l'importazione: nessun nuovo messaggio.
+   Ripetere con file troppo grande, grant revocato, file non leggibile.
+4. Tastiera aperta, inviare testo: resta aperta e cursore pronto. Testo oltre limite: preservato.
+5. Nuova chat > Nuovo gruppo: lista contatti a tutto schermo, cercare,
+   selezionare due contatti, cambiare filtro, selezionare altri e Avanti.
+   Controllare che la selezione persista cambiando filtro e ruotando schermo.
+6. Inoltro, verifica identità, presentazioni: lista contatti a pagina intera.
+7. Verificare dialog chiari e scuri, menu, tastiera e protezione screenshot.
+8. Aprire una chat lunga, salire nella cronologia, ricevere un messaggio,
+   verificare che scorra in fondo. Ripetere per invii, foto e audio; aprire
+   tastiera e inviare. Le sole spunte non devono spostare la cronologia.
+9. File di alcuni MB: misurare secondi/MB con 1.5 e 1.6, inviare testo
+   contemporaneamente, controllare con 1.5 <-> 1.6 e interruzione Tor.
+10. Tenere premuto su foto/testo/audio: barra contestuale, reazioni,
+    scelta altre emoji, rimozione, riavvio, ACK offline. Con un gruppo
+    almeno tre telefoni 1.6. Controllare tap allegato e play/seek audio.
+11. Attivare Protezione contenuti: aggiornamento firma e stato. Inviare
+    il file innocuo EICAR di test da un dispositivo di prova, dovrebbe
+    essere bloccato. Non scaricare né eseguire malware reale. Verificare
+    che file normali si ricevano, che senza rete conservi firme precedenti,
+    che spegnendo protezione non inizi nuovi download.
+12. Test multi-dispositivo e conferme di consegna con Tor come nelle release prima.
+
+COLLAUDO PRECEDENTE 1.5
+
+GRUPPI
+1. Aggiornare almeno tre telefoni, conservando profilo/contatti e gruppi
+   1.4; verificare le chat e gli inviti precedenti.
+2. Creare un nuovo gruppo con più di 8 membri quando disponibili.
+   Verificare che l'invito compaia a tutti, non solo ai primi quattro.
+3. Accettare, controllare rubrica (i membri non sono aggiunti automaticamente),
+   Info gruppo e stato adesioni. Spegnere il creatore e inviare testo,
+   foto, audio, file, posizione. Controllare conferme e ripresa invii.
+4. Verificare l'uscita e il rifiuto, i membri non raggiungibili,
+   la cancellazione per tutti e riavvio del servizio. Non fare downgrade.
+
+PRESENTAZIONI
+5. A e C non si conoscono, B ha entrambi come contatti. A apre
+   Nuovo contatto > Presentazioni private > Nuova > Chiedi a un amico > B.
+6. B riceve notifica privata: sceglie C. A riceve la proposta e autorizza.
+   Prima che C accetti, A non deve vedere nome o indirizzo di C.
+7. C riceve richiesta: sceglie Autorizza. B inoltra automaticamente
+   l'invito firmato esclusivamente destinato ad A.
+8. A visualizza C e sceglie Aggiungi. C deve comparire nella rubrica di A;
+   A compare in quella di C dopo handshake autentico. Spegnere B e
+   verificare chat A-C, ricevute, allegati e notifiche.
+9. Ripetere partendo da B (Presenta due miei contatti), con rifiuto da A
+   e da C, poi con Revoca invito da C prima di Aggiungi.
+10. Nel gruppo, A tocca un membro C non in rubrica > Richiedi contatto.
+    C autorizza, A aggiunge: nessun contatto appare prima del consenso.
+11. Inviare richiesta a dispositivo offline, chiudere app/riavviare,
+    verificare coda e notifica al ritorno di Tor, nessuna duplicazione.
+12. Provare 1.4: chat e gruppi legacy continuano, nessun invito
+    esteso o presentazione trasmessi su link non compatibile.
+
+I test automatici non sostituiscono questi test sui telefoni.
+
+VEYLO 1.4 — GRUPPI DISTRIBUITI
+
+1. Installare 1.4 su A, B, C. Conservare profili e contatti della 1.3.
+2. A aggiunge B e C; B e C NON si aggiungono fra loro.
+3. A: Nuova chat > Nuovo gruppo > B, C > nome > Crea.
+4. B e C ricevono notifica e accettano; verificare Info gruppo e rubrica
+   (B e C non devono comparire automaticamente nei rispettivi Contatti).
+5. Spegnere A o disattivare Tor su A. B invia testo a C; C risponde.
+   Attendere conferme, vedere autore; testare foto, audio, file, posizione.
+6. Spegnere C mentre B invia allegato; riaccendere C con B ancora attivo:
+   consegna automatica, senza approvazione allegato. Provare app in background.
+7. Riattivare A. Verificare che riceva i messaggi a lui destinati in coda;
+   disattivare le conferme lettura su C e verificare conteggio.
+8. Eliminare per tutti un messaggio di gruppo inviato; verificare conferme
+   separate, anche con un dispositivo offline. Provare inoltro ad altra chat.
+9. C abbandona il gruppo: non riceve nuovi dati dopo sincronizzazione.
+   A e B possono ancora comunicare. Testare rifiuto di un invito.
+10. B importa volontariamente il QR personale di C: C deve approvare
+   la richiesta di contatto; solo allora la chat privata funziona.
+11. Verificare notifiche private e complete, tap, rotazione schermo,
+    aggiornamento da 1.3 e riavvio del servizio. Non dichiarare PASS senza
+    test con dispositivi reali.
+
+VEYLO 1.3 — COLLAUDO PRIORITARIO SU DUE ANDROID
+
+[ ] Aggiornamento dalla 1.2, identità/contatti/chat/mappe preservati.
+[ ] Pressione lunga su testo, contatto, posizione, foto, audio, file
+    (anche sul pulsante play e sul controllo velocità); menu in tema
+    chiaro e scuro. Il cursore audio resta trascinabile.
+[ ] Copia testo e incolla. Copia foto/audio/file in app compatibile,
+    dopo consenso. Rifiutare consenso: niente copia. Scadenza URI.
+[ ] Inoltra ciascun tipo di messaggio a un'altra chat, anche offline.
+    Poi elimina originale: l'allegato inoltrato resta disponibile.
+[ ] Elimina per me: il messaggio sparisce solo dal mittente; per un
+    messaggio ricevuto verifica che il retry non lo ricrei.
+[ ] Elimina per tutti: A invia a B e poi revoca. B mostra avviso senza
+    il contenuto, A mostra conferma soltanto dopo H.
+[ ] B offline: A revoca, riavvia l'app; B torna online, revoca ricevuta.
+[ ] Revoca mentre l'allegato è parzialmente trasferito: niente blob
+    parziale sul destinatario, altri invii non bloccati.
+[ ] Nascondi l'avviso in attesa dal mittente: la revoca continua.
+[ ] B 1.2: A mostra "Destinatario da aggiornare"; messaggi normali
+    funzionano; B aggiornato alla 1.3, riprova e attende conferma.
+[ ] Impostazione notifiche predefinita privata: a schermo sbloccato
+    nessun nome/testo. Tocca: apre chat e messaggio esatto.
+[ ] Attiva completa: nome/testo e anteprima estesa per messaggio testo,
+    indicazione per allegati. Tocca: apre chat e messaggio.
+[ ] Due chat diverse, notifiche multiple, app chiusa e poi già aperta:
+    ogni tap apre contatto e ultimo messaggio relativo.
+[ ] Ripristina privata: avvisi attivi non mostrano più contenuto.
+    Controlla impostazioni Android per blocco schermo e permessi.
+[ ] Revoca un messaggio non letto che aveva generato notifica:
+    l'anteprima viene rimossa/aggiornata.
+[ ] Ricezione e operazioni background con Tor reale su entrambi
+    i telefoni, incluse limitazioni Android; verificare spunte.
+[ ] Cancellazione chat e contatto con allegati già inoltrati.
+
+--- Collaudi precedenti da conservare ---
+
+[ ] Aggiornamento dalla 1.1 senza cancellare identità, contatti e chat.
+[ ] Profilo: codice con quattro gruppi, copia, QR immagine ricevuto e
+    importato sull'altro Android; rigenerazione invalida invito precedente.
+[ ] Link condiviso: aprire direttamente in Veylo oppure incollare.
+    Con app appena installata completare profilo prima della conferma.
+[ ] Campo codice: digitare, incollare, cancellare trattino e riprendere;
+    digitare codice di contatto noto, poi uno sconosciuto: nessun lookup.
+[ ] Mappa offline: importare MBTiles raster con attribution e indice CSV.
+    Ripetere con archivio non valido o zona non coperta. Non perdere la
+    mappa preesistente dopo importazione fallita.
+[ ] Attivare modalità aereo con GPS disponibile: chiedere posizione con
+    Tor sospeso, visualizzare mappa e via, verificare marker e indirizzo,
+    modificare l'indirizzo, accodare. Riattivare Tor e ricevere su B, che
+    non deve avere un MBTiles installato.
+[ ] Inviare in zona senza archivio: coordinate senza mappa inventata.
+[ ] Toccare la posizione: prima avviso, poi selettore app Android;
+    annullare non deve aprire app esterne.
+[ ] Ricezione posizione automatica mentre B in background, spunte,
+    apertura chat e ricevute lettura. La 1.1 mostra allegato generico.
+[ ] Provare su due telefoni reali con 4G/5G e modalità risparmio.
+[ ] Verificare assenza di richieste cartografiche esterne con monitor
+    di rete Android. L'unico traffico aggiuntivo deve essere il
+    trasferimento del pacchetto di posizione nel canale Tor.
+[ ] Verificare spazio, tempi di importazione e uso RAM con archivi reali.
+
+--- Collaudi precedenti da conservare ---
+
+[ ] Aggiornare entrambi senza disinstallare, stessa firma. Identità e chat preservate.
+[ ] A invia testo a B con B in Home / schermo spento: due grigie solo dopo consegna.
+[ ] B apre l'app sulla lista chat: A continua a vedere due grigie.
+[ ] B apre un'altra conversazione: nessuna ricevuta per A.
+[ ] B apre la chat A ma scorre senza mostrare alcuni messaggi: solo visibili letti.
+[ ] B apre la chat A, messaggio visibile con focus: A vede due blu.
+[ ] B torna in background: nuovi messaggi restano non letti.
+[ ] B legge mentre A offline; quando A torna in rete, ricevuta consegnata.
+[ ] Disabilita conferme su A o B: nessuna nuova spunta blu. Riattiva:
+    nuove letture funzionano, quelle avvenute con privacy disattivata non vengono inviate.
+[ ] Online: entrambi attivi, apri Veylo -> Online; Home/schermo spento -> non online.
+[ ] Disabilita stato online da uno dei telefoni: nessun punto Online visibile.
+[ ] Interrompi rete: lo stato vecchio scompare senza falsa indicazione online.
+[ ] Invia testo, foto, audio, file, posizione e contatto con B in background:
+    nessun dialog di accettazione, notifiche private, consegna dopo salvataggio.
+[ ] Nuovo sconosciuto: richiesta contatto resta da accettare manualmente.
+[ ] Foto fotocamera e galleria verticali/orizzontali, JPEG EXIF 2-8, senza EXIF:
+    anteprima non tagliata e orientata correttamente su entrambi.
+[ ] Apri graffetta dopo aver scattato una foto: recenti in alto.
+[ ] Scorri galleria, chiudi e riapri: riparte dal primo elemento.
+[ ] Vocali: onda reale, play/pausa, durata, seek in avanti e indietro,
+    velocità 1x/1,5x/2x, riproduzione di un solo audio per volta.
+[ ] File audio lungo o codec non supportato: fallback timeline o errore non bloccante.
+[ ] Migrazione da 1.0, messaggi vecchi: niente false doppie spunte blu.
+[ ] Un telefono ancora 1.0: testo/file consegnati, niente stato/lettura nuovi.
+[ ] Test 1.0 background sottostanti (ancora richiesti sui telefoni).
+
+---
+
+VEYLO 1.0 — CHECKLIST BACKGROUND (prima di considerarla stabile)
+
+0. Aggiorna entrambi i dispositivi dalla 0.9 con stessa firma.
+   Concedi notifiche; verifica notifica persistente e Tor connesso.
+[ ] Identità, profili, contatti, cronologia e allegati precedenti rimangono.
+[ ] A e B su reti differenti (Wi-Fi / 5G), entrambi Tor connessi.
+[ ] B preme Home, A invia testo: B riceve avviso senza anteprima.
+[ ] B blocca schermo per 1 / 5 / 30 minuti: verifica ricezione e tempi.
+[ ] B rimuove Veylo dai recenti (non arresto forzato): invia testo e foto.
+[ ] Tocca avviso: apre conversazione corretta, non letti azzerati.
+[ ] B invia un file da alcuni MB, preme Home: A conclude e B riceve esito.
+[ ] B invia varie foto da galleria, chiude UI durante import; riapre e verifica coda.
+[ ] Prova audio registrato già confermato, audio da file, avatar e documento.
+[ ] Prova posizione e contatto già confermati; niente GPS/microfono in background.
+[ ] Terzo contatto C invia mentre B ha una chat con A aperta.
+[ ] A e C inviano file contemporaneamente; interrompi rete A; C prosegue.
+[ ] Disabilita e riabilita rete su B: testo rimane in coda; file riparte.
+[ ] Richiesta da sconosciuto a B in background: avviso generico, nessuna chat
+    prima dell'accettazione; Apri Richieste e confronta l'identità.
+[ ] Rifiuta una richiesta, riavvia l'app: richiesta non ricompare entro 24h.
+[ ] Rigenera invito: le richieste vecchie non sono più accettabili.
+[ ] Sospendi Tor dalla notifica: servizio si arresta, invii restano in attesa.
+[ ] Riapri: Tor resta sospeso finché non viene riattivato.
+[ ] Nega notifiche: servizio può funzionare ma avvisi non visibili; UI coerente.
+[ ] Arresto forzato / riavvio telefono: niente promessa di lavoro;
+    dopo riapertura, identità e invii persistiti vengono recuperati.
+[ ] Controlla consumo batteria e impostazioni Android per uso in background.
+[ ] Dopo ricezione nessun file sconosciuto viene aperto automaticamente.
+
+Checklist precedente (funzioni già presenti; non confondere con prove eseguite):
+
+[ ] Graffetta: visualizza pannello con Foto recenti, Altre foto, quattro azioni e nessuna icona audio
+[ ] Primo avvio senza permesso: autorizzazione su richiesta; Altre foto sempre utilizzabile
+[ ] Android 14+: accesso parziale, cambio selezione, revoca; non mostrare foto non autorizzate
+[ ] Griglia reale, ordinamento recenti, scroll, temi chiaro/scuro, layout landscape
+[ ] Seleziona 1-10 foto, badge numerati; deselezione; chiudi senza inviare
+[ ] Invia: solo foto confermate, importazione sicura e destinazione corretta
+[ ] Background/rotazione: anteprime e selezione non conservate; riapertura legge permesso aggiornato
+[ ] Fotocamera scatta; File include audio riproducibili; GPS e contatto richiedono conferma
+[ ] Microfono nella barra chat, registrazione/riproduzione invariata
+[ ] Nuova chat apre Contatti, non l'importazione
+[ ] Contatti senza cronologia sono presenti; ricerca nome/impronta, contatto apre chat
+[ ] Nuovo contatto apre QR/incolla; Indietro torna ai contatti
+[ ] Con rubrica vuota il pulsante Nuovo contatto è visibile
+[ ] Aggiornamento 0.8 -> 0.9 con stessa firma: contatti, cronologia, identità e media preservati
+[ ] Avvio pulito: logo Veylo, schermata pseudonimo, configurazione iniziale
+[ ] Home: barra petrolio, logo, chip stato Tor reale, ricerca e schede in alto
+[ ] Chat: bolle menta/bianco, reticolo geometrico, foto, spunte, audio play/stop e progresso reale
+[ ] Allegati: pannello galleria e quattro azioni funzionanti
+[ ] QR nel profilo: pronto dopo Tor, aggiornato dopo Rigenera, invito valido
+[ ] Icona foto avatar, condivisione OFF, conferma privacy prima di attivare
+[ ] Contatti: QR fotocamera, QR da immagine, incolla, richiesta ricevuta
+[ ] Non letti incrementati al ricevimento fuori dalla chat e azzerati all'apertura
+[ ] Privacy: stato Tor, protezione screenshot, diagnostica, gestione contatto
+[ ] Dark mode Android, testo grande, rotazione, tastiera e layout landscape
+[ ] DroidForge: assembleDebug, installazione su entrambi preservando la firma
+[ ] Profilo/pseudonimo confermato, nessun telefono richiesto
+[ ] Tor si avvia senza Orbot / stato bootstrap / identità Onion
+[ ] Riavvio app: stesso indirizzo Onion
+[ ] Mostra invito QR; altro dispositivo fotografa QR e importa
+[ ] Incolla invito; firma alterata rifiutata, vecchio codice non ricercabile
+[ ] Richiesta privata: accetta o rifiuta; dopo rigenera, vecchio invito invalido
+[ ] Contatto 0.5 aggiornato con invito nuovo, storico preservato
+[ ] Messaggi in entrambe le direzioni, doppia conferma dopo salvataggio
+[ ] Stessa Wi-Fi, diverse Wi-Fi, 4G/5G con entrambe app aperte
+[ ] Foto galleria/fotocamera, file, audio, nota vocale
+[ ] Rubrica/GPS con avviso privacy; permesso negato gestito
+[ ] Ricezione automatica allegati da contatti autorizzati, progressi, anteprima/esportazione
+[ ] Avatar non inviato di default; attiva condivisione e prova ricezione
+[ ] Sospendi Tor: tutti messaggi/allegati in attesa, nessun fallback
+[ ] Rete interrotta / Tor arrestato / riavvia: ritenta senza clear path
+[ ] Verifica con packet capture in ambiente di laboratorio sui propri
+    telefoni che i socket app non raggiungano endpoint esterni non-Tor
+[ ] Elimina chat, contatto, allegati locali
+[ ] Tema chiaro/scuro, rotazione, tastiera, protezione screenshot
+[ ] Build release, audit indipendente e prove Android reali
+
+PASS: 63 asserzioni host, di cui una contiene 10.000 casi di fuzzing.
+PASS: 5 test con vero Tor Linux a rete bloccata.
+PASS: compilazione sorgenti Java SDK35, AAPT2, D8, packaging manuale.
+PASS precedente (0.6): task Gradle estrazione binari Tor isolato; task invariato.
+PASS: 10 test della selezione immagini.
+PASS precedente (0.9): diff dei sorgenti protocollo/rete/storage/QR; 1.0 modifica TransferEngine (stato ricezione).
+DA COLLAUDARE: assembleDebug AGP su DroidForge (plugin AGP non presente nella cache offline).
+PASS: verifica statica manifest, dipendenze e uso networking.
+Le prove Android, bootstrap su rete Tor reale e consegna su due
+Android rimangono DA COLLAUDARE.

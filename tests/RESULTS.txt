@@ -1,0 +1,66 @@
+PASS portable SHA3 known vector
+PASS portable SHA3 matches JCA across block boundaries
+PASS v3 onion checksum and version verified
+PASS malformed onion version rejected
+PASS clearnet host rejected
+PASS tampered onion checksum rejected
+PASS signed private invitation round trip
+PASS modified capability invalidates signature
+PASS modified onion destination invalidates signature
+PASS identity substitution invalidates signature
+PASS short code cannot trigger public lookup
+PASS unknown contact needs correct capability
+PASS offline QR invite encoding/decoding
+PASS directional AEAD authenticates text
+PASS strict sequence rejects replay
+PASS reflection rejected
+PASS modified ciphertext rejected
+PASS failed authentication does not advance receive sequence
+PASS cross-session replay rejected
+PASS out-of-order record rejected
+PASS correct next sequence accepted
+PASS closed session cannot send
+PASS signed capability negotiated in both handshake directions
+PASS mutual authenticated encrypted stream and reverse response
+PASS recipient decrypts only authenticated stream
+PASS recipient rejection prevents chat
+PASS unexpected destination key fails authenticated handshake
+PASS SOCKS sends literal onion hostname, no system DNS
+PASS non-onion destination rejected before connecting
+PASS missing Tor SOCKS port fails closed
+PASS non-loopback control endpoint rejected
+PASS loopback Tor endpoint parsed
+PASS oversized encrypted record blocked before allocation
+ONION ASSERTIONS: 33
+PASS encrypted archive round trip
+PASS plaintext marker absent on disk
+PASS wrong archive key rejected
+PASS ciphertext tampering rejected
+PASS path traversal archive identifier blocked
+PASS input size limit enforced
+PASS path separators and bidi control sanitized
+PASS oversize file offer rejected
+PASS oversize avatar rejected
+PASS non-JPEG avatar declaration rejected
+PASS negative chunk index rejected
+PASS out-of-range chunk index rejected
+PASS oversize encoded chunk rejected
+PASS unsolicited chunk ignored
+PASS full chunk transfer and verified receipt
+PASS duplicate offer acknowledged without rewriting
+PASS no bytes stored before recipient consent
+PASS declined transfer stops
+PASS incorrect whole-file digest rejected and partial removed
+PASS partial encrypted file created
+PASS partial cleaned on disconnect
+PASS malicious request to skip file blocks ignored
+PASS premature final receipt in middle of transfer ignored
+PASS maximum chunk authenticates in Onion application protocol
+PASS replayed encrypted media chunk rejected
+PASS maximum chunk fits bounded Tor stream frame
+PASS contact card round trip
+PASS GPS card round trip
+PASS nonfinite coordinate rejected
+PASS invalid coordinate card rejected
+PASS 10000 malformed input fuzz cases completed without unexpected exception
+SECURITY ASSERTIONS: 31

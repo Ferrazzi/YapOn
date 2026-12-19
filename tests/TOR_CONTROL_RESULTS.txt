@@ -1,0 +1,5 @@
+PASS real Tor SAFECOOKIE authentication and TAKEOWNERSHIP
+PASS real Tor accepts OnionTrafficOnly SOCKS and returns loopback port
+PASS real Tor ADD_ONION creates valid v3 service and private key
+PASS Tor onion identity restored from same key
+PASS blocked network cannot report bootstrapped

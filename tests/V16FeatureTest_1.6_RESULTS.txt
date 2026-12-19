@@ -1,0 +1,33 @@
+PASS V16 nonce advertises old and new features
+PASS V15 peers cannot receive V16 reactions
+PASS direct reaction and ACK grammar
+PASS group reaction target carries original author
+PASS stale remove cannot overwrite newer emoji
+PASS newer removal accepted
+PASS zero revision rejected
+PASS unknown emoji rejected
+PASS direct cannot inject group author
+PASS noncanonical revision rejected
+PASS harmless AV test hash
+PASS exact hash check only
+PASS invalid hash feed rejected
+PASS subdomain of listed phishing domain
+PASS lookalike suffix not flagged
+PASS known list does not flag unrelated links
+PASS invalid domain feed rejected
+PASS bounded HTTP response reads body
+PASS chunked feed response
+PASS no feed redirects
+PASS oversized feed rejected
+PASS truncated feed rejected
+PASS two specific loopback listeners
+PASS reject non-loopback listener
+PASS cached quota matches actual encrypted bytes
+PASS eight blocks in flight before first ACK
+PASS ACK beyond sent window ignored
+PASS duplicate ACK does not enqueue extra blocks
+PASS pipelined transfer exact data
+PASS quota decremented for deleted file
+PASS V16 sender interoperates with actual V15 receiver
+PASS V15 sender interoperates with V16 receiver
+V16 ASSERTIONS: 32

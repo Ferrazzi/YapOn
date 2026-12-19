@@ -1,0 +1,30 @@
+PASS signed handshake nonce supports v1.1 with 192 random bits
+PASS feature nonce retains randomness
+PASS legacy nonce does not enable new frames
+PASS truncated feature marker rejected
+PASS online disabled never reveals foreground state
+PASS background service is not online
+PASS foreground with opt-in reports online
+PASS strict valid privacy and read frames
+PASS invalid control rejected: S 1 0 1
+PASS invalid control rejected: S 1 1 2
+PASS invalid control rejected: R not-a-uuid
+PASS invalid control rejected: Q d6090145-9a97-4e73-8fe2-cee1fd916f64 extra
+PASS mutual read consent permits receipt
+PASS receipt blocked when either setting off or remote not negotiated
+PASS persist locally viewed message when disconnected
+PASS privacy off prevents offline receipt queue
+PASS legacy session never receives new receipts
+PASS remote opt-out prevents receipt queue
+PASS modern session can queue while waiting for privacy state
+PASS fresh opted-in foreground presence visible
+PASS both sides must opt into online display
+PASS stale presence expires instead of returning false online
+PASS background not online
+PASS partially hidden bubble is not read
+PASS visible bubble qualifies for read
+PASS tall image can be read when most of viewport shows it
+PASS offscreen message is not read
+PASS actual date sorting overrides provider order and respects bound
+PASS modified date fallback and stable ID tie-breaker
+STATUS/GALLERY ASSERTIONS: 29

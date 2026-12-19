@@ -1,0 +1,32 @@
+PASS encrypted archive round trip
+PASS plaintext marker absent on disk
+PASS wrong archive key rejected
+PASS ciphertext tampering rejected
+PASS path traversal archive identifier blocked
+PASS input size limit enforced
+PASS path separators and bidi control sanitized
+PASS oversize file offer rejected
+PASS oversize avatar rejected
+PASS non-JPEG avatar declaration rejected
+PASS negative chunk index rejected
+PASS out-of-range chunk index rejected
+PASS oversize encoded chunk rejected
+PASS unsolicited chunk ignored
+PASS full chunk transfer and verified receipt
+PASS duplicate offer acknowledged without rewriting
+PASS no bytes stored before recipient consent
+PASS declined transfer stops
+PASS incorrect whole-file digest rejected and partial removed
+PASS partial encrypted file created
+PASS partial cleaned on disconnect
+PASS malicious request to skip file blocks ignored
+PASS premature final receipt in middle of transfer ignored
+PASS maximum chunk authenticates in Onion application protocol
+PASS replayed encrypted media chunk rejected
+PASS maximum chunk fits bounded Tor stream frame
+PASS contact card round trip
+PASS GPS card round trip
+PASS nonfinite coordinate rejected
+PASS invalid coordinate card rejected
+PASS 10000 malformed input fuzz cases completed without unexpected exception
+SECURITY ASSERTIONS: 31

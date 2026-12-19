@@ -1,0 +1,44 @@
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#007D81</item>
+        <item name="android:windowBackground">#F7F9FA</item>
+        <item name="android:statusBarColor">#F7F9FA</item>
+        <item name="android:navigationBarColor">#F7F9FA</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="VeyloDialogLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#007D81</item>
+        <item name="android:textColorPrimary">#15243C</item>
+        <item name="android:textColorSecondary">#52656D</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+    <style name="VeyloDialogDark" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#48D2C7</item>
+        <item name="android:textColorPrimary">#EAF2F5</item>
+        <item name="android:textColorSecondary">#A9BBC4</item>
+        <item name="android:colorBackground">#192936</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
+    <style name="YapOnMenuLight" parent="android:style/Theme.Material.Light.Dialog">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+        <item name="android:colorAccent">#007D81</item>
+    </style>
+    <style name="YapOnMenuDark" parent="android:style/Theme.Material.Dialog">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+        <item name="android:colorAccent">#48D2C7</item>
+    </style>
+</resources>
