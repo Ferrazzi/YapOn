@@ -40,7 +40,13 @@ android {
     // Required so Android installs a read-only executable library file.
     packaging { jniLibs { useLegacyPackaging true } }
     buildTypes {
-        release { minifyEnabled false; debuggable false }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            debuggable false
+            jniDebuggable false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
     }
 }
 dependencies {
