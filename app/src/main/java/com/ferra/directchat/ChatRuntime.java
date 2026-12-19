@@ -85,7 +85,11 @@ final class ChatRuntime implements MediaActions.Host {
     int wallpaperLight=-1,wallpaperDark=-1,wallpaperStyleLight,wallpaperStyleDark;
     String notificationSoundUri="";
     CallManager callManager;
-    void sendCallSignal(String contactCode,String data){Session s=sessions.get(contactCode);if(s!=null&&valid(s))s.link.send(data);}
+    void sendCallSignal(String contactCode,String data){
+        Session s=sessions.get(contactCode);
+        if(s==null||!valid(s))return;
+        s.link.send("M "+java.util.UUID.randomUUID().toString()+" "+data);
+    }
     int missedCalls;
     CallActivity activeCallActivity;
     void launchCallScreen(String contactCode,boolean video,boolean incoming){
@@ -1368,14 +1372,36 @@ final class ChatRuntime implements MediaActions.Host {
             }}
         }
         void callFrame(String data){
-            if(data.startsWith("OFFER ")){if(callManager!=null)callManager.handleOffer(data.substring(6));else{initCallManager();callManager.contactCode=contact.code;callManager.handleOffer(data.substring(6));}return;}
-            if(data.startsWith("ANSWER ")){if(callManager!=null)callManager.handleAnswer(data.substring(7));return;}
-            if(data.startsWith("ICE ")){if(callManager!=null)callManager.handleIce(data.substring(4));return;}
-            if(data.equals("END")){if(callManager!=null)callManager.handleEnd();return;}
-            if(data.equals("BUSY")){if(callManager!=null)callManager.handleBusy();return;}
+            try{
+                if(data.startsWith("OFFER:")){
+                    String[]parts=data.split(":",3);
+                    boolean vid="1".equals(parts[1]);
+                    String sdp=new String(android.util.Base64.decode(parts[2],android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8);
+                    String offerData=vid?"1 "+sdp:"0 "+sdp;
+                    if(callManager!=null)callManager.handleOffer(offerData);
+                    else{initCallManager();callManager.contactCode=contact.code;callManager.handleOffer(offerData);}
+                    return;
+                }
+                if(data.startsWith("ANSWER:")){
+                    String[]parts=data.split(":",3);
+                    boolean vid="1".equals(parts[1]);
+                    String sdp=new String(android.util.Base64.decode(parts[2],android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8);
+                    if(callManager!=null)callManager.handleAnswer(vid?"1 "+sdp:"0 "+sdp);
+                    return;
+                }
+                if(data.startsWith("ICE:")){
+                    String rest=data.substring(4);// idx:mid:sdp
+                    int c1=rest.indexOf(':');int c2=rest.indexOf(':',c1+1);
+                    String idx=rest.substring(0,c1),mid=rest.substring(c1+1,c2),sdp=rest.substring(c2+1);
+                    if(callManager!=null)callManager.handleIce(idx+" "+mid+" "+sdp);
+                    return;
+                }
+                if(data.equals("END")){if(callManager!=null)callManager.handleEnd();return;}
+                if(data.equals("BUSY")){if(callManager!=null)callManager.handleBusy();return;}
+            }catch(Exception e){android.util.Log.e("YapOn","callFrame error",e);}
         }
         void frame(String data){
-            if(data.startsWith("V ")){callFrame(data.substring(2));return;}
+            if(data.startsWith("M ")&&data.length()>39&&data.substring(39).startsWith("CSIG:")){callFrame(data.substring(44));return;}
             if(ActivityWire.control(data)){activityFrame(data);return;}
             if(ReactionWire.control(data)){lastActivity=SystemClock.elapsedRealtime();reactionFrame(this,data);return;}
             if(IntroWire.control(data)){lastActivity=SystemClock.elapsedRealtime();introFrame(this,data);flush();return;}

@@ -30,7 +30,7 @@ final class CallManager {
         if(state!=IDLE)return;
         videoEnabled=video;initFactory();createPeer();createMedia();
         peer.createOffer(new SdpAdapter("createOffer"){
-            public void onCreateSuccess(SessionDescription sdp){peer.setLocalDescription(new SdpAdapter("setLocal"),sdp);callback.onSignal("V OFFER "+(video?"1":"0")+" "+sdp.description);}
+            public void onCreateSuccess(SessionDescription sdp){peer.setLocalDescription(new SdpAdapter("setLocal"),sdp);callback.onSignal("CSIG:OFFER:"+(video?"1":"0")+":"+android.util.Base64.encodeToString(sdp.description.getBytes(java.nio.charset.StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));}
         },mediaConstraints());
         state=RINGING_OUT;startTime=System.currentTimeMillis();callback.onCallState(state);
     }
@@ -39,12 +39,12 @@ final class CallManager {
         videoEnabled=video;initFactory();createPeer();createMedia();
         peer.setRemoteDescription(new SdpAdapter("setRemote"),offer);
         peer.createAnswer(new SdpAdapter("createAnswer"){
-            public void onCreateSuccess(SessionDescription sdp){peer.setLocalDescription(new SdpAdapter("setLocal"),sdp);callback.onSignal("V ANSWER "+(videoEnabled?"1":"0")+" "+sdp.description);}
+            public void onCreateSuccess(SessionDescription sdp){peer.setLocalDescription(new SdpAdapter("setLocal"),sdp);callback.onSignal("CSIG:ANSWER:"+(videoEnabled?"1":"0")+":"+android.util.Base64.encodeToString(sdp.description.getBytes(java.nio.charset.StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));}
         },mediaConstraints());
         state=ACTIVE;startTime=System.currentTimeMillis();callback.onCallState(state);
     }
     void handleOffer(String data){
-        if(state!=IDLE){callback.onSignal("V BUSY");return;}
+        if(state!=IDLE){callback.onSignal("CSIG:BUSY");return;}
         boolean video=data.charAt(0)=='1';
         String sdp=data.substring(2);
         videoEnabled=video;state=RINGING_IN;pendingOffer=new SessionDescription(SessionDescription.Type.OFFER,sdp);
@@ -68,7 +68,7 @@ final class CallManager {
     void endCall(boolean sendSignal){endCall(sendSignal,sendSignal?END_NORMAL:END_NORMAL);}
     void endCall(boolean sendSignal,int reason){
         if(state==IDLE||state==ENDED)return;
-        if(sendSignal)callback.onSignal("V END");
+        if(sendSignal)callback.onSignal("CSIG:END");
         int prevState=state;boolean wasVideo=videoEnabled;String code=contactCode;
         long duration=state==ACTIVE?System.currentTimeMillis()-startTime:0;
         if(prevState==RINGING_IN&&sendSignal)reason=END_DECLINED;
@@ -105,7 +105,7 @@ final class CallManager {
         config.sdpSemantics=PeerConnection.SdpSemantics.UNIFIED_PLAN;
         config.continualGatheringPolicy=PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY;
         peer=factory.createPeerConnection(config,new PeerConnection.Observer(){
-            public void onIceCandidate(IceCandidate ice){handler.post(()->callback.onSignal("V ICE "+ice.sdpMLineIndex+" "+ice.sdpMid+" "+ice.sdp));}
+            public void onIceCandidate(IceCandidate ice){handler.post(()->callback.onSignal("CSIG:ICE:"+ice.sdpMLineIndex+":"+ice.sdpMid+":"+ice.sdp));}
             public void onIceCandidatesRemoved(IceCandidate[]c){}
             public void onAddStream(MediaStream stream){handler.post(()->callback.onRemoteStream(stream));}
             public void onRemoveStream(MediaStream s){}

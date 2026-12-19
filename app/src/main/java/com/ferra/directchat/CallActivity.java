@@ -89,9 +89,9 @@ public final class CallActivity extends Activity {
         if(incoming){
             LinearLayout incomingBar=new LinearLayout(this);incomingBar.setOrientation(LinearLayout.HORIZONTAL);incomingBar.setGravity(Gravity.CENTER);
             incomingBar.setTag("incoming_bar");
-            incomingBar.addView(circleButton(0xFF4CAF50,"phone","Rispondi",()->acceptCall()),new LinearLayout.LayoutParams(dp(72),dp(72)));
-            gap2(incomingBar,40);
-            incomingBar.addView(circleButton(0xFFFF3B30,"call_end","Rifiuta",()->declineCall()),new LinearLayout.LayoutParams(dp(72),dp(72)));
+            incomingBar.addView(circleButton(0xFF4CAF50,"phone","Rispondi",()->acceptCall()),new LinearLayout.LayoutParams(dp(80),dp(80)));
+            gap2(incomingBar,48);
+            incomingBar.addView(circleButton(0xFFFF3B30,"call_end","Rifiuta",()->declineCall()),new LinearLayout.LayoutParams(dp(80),dp(80)));
             bottom.addView(incomingBar,0,new LinearLayout.LayoutParams(-1,-2));
             gap(bottom,20);
         }
@@ -106,20 +106,20 @@ public final class CallActivity extends Activity {
         if(cm==null)return;
         boolean isActive=cm.state==CallManager.ACTIVE;
         muteBtn=circleButton(cm.muted?0xFF555555:0xFF3A3A3F,"mic"+(cm.muted?"_off":""),"Muto",()->{if(cm!=null)cm.toggleMute();buildControls();});
-        controlBar.addView(muteBtn,new LinearLayout.LayoutParams(dp(58),dp(58)));gap2(controlBar,16);
+        controlBar.addView(muteBtn,new LinearLayout.LayoutParams(dp(66),dp(66)));gap2(controlBar,14);
         speakerBtn=circleButton(cm.speaker?0xFF555555:0xFF3A3A3F,"speaker","Speaker",()->{if(cm!=null)cm.toggleSpeaker();buildControls();});
-        controlBar.addView(speakerBtn,new LinearLayout.LayoutParams(dp(58),dp(58)));gap2(controlBar,16);
+        controlBar.addView(speakerBtn,new LinearLayout.LayoutParams(dp(66),dp(66)));gap2(controlBar,14);
         if(isActive||video){
             videoBtn=circleButton(cm.videoEnabled?0xFF555555:0xFF3A3A3F,"videocam","Video",()->{if(cm!=null){cm.toggleVideo();setupVideo();buildControls();}});
-            controlBar.addView(videoBtn,new LinearLayout.LayoutParams(dp(58),dp(58)));gap2(controlBar,16);
+            controlBar.addView(videoBtn,new LinearLayout.LayoutParams(dp(66),dp(66)));gap2(controlBar,14);
             if(cm.videoEnabled){
                 cameraBtn=circleButton(0xFF3A3A3F,"switch_camera","Camera",()->{if(cm!=null)cm.switchCamera();});
-                controlBar.addView(cameraBtn,new LinearLayout.LayoutParams(dp(58),dp(58)));gap2(controlBar,16);
+                controlBar.addView(cameraBtn,new LinearLayout.LayoutParams(dp(66),dp(66)));gap2(controlBar,14);
             }
         }
         if(!incoming||cm.state==CallManager.ACTIVE){
             View end=circleButton(0xFFFF3B30,"call_end","Termina",()->hangUp());
-            controlBar.addView(end,new LinearLayout.LayoutParams(dp(64),dp(64)));
+            controlBar.addView(end,new LinearLayout.LayoutParams(dp(72),dp(72)));
         }
     }
 
@@ -128,7 +128,7 @@ public final class CallActivity extends Activity {
         GradientDrawable bg=new GradientDrawable();bg.setShape(GradientDrawable.OVAL);bg.setColor(bgColor);
         frame.setBackground(bg);
         Glyph g=new Glyph(this,icon,Color.WHITE);
-        FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(dp(28),dp(28),Gravity.CENTER);
+        FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(dp(38),dp(38),Gravity.CENTER);
         frame.addView(g,gp);
         frame.setContentDescription(desc);
         frame.setOnClickListener(v->action.run());
