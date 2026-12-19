@@ -44,7 +44,7 @@
   l'accensione e lo sblocco Tor deve completare bootstrap e pubblicazione.
   I dispositivi spenti/non connessi non possono ricevere.
 - Non è ancora verificato un riavvio reale su Android; verificare seguendo
-  COLLAUDO.txt. Il protocollo e Application ID non cambiano.
+  collaudi/COLLAUDO.txt. Il protocollo e Application ID non cambiano.
 
 ## Novità 2.9 — Composer dinamico YapOn
 
@@ -922,8 +922,8 @@ https://community.torproject.org/onion-services/overview/
 https://support.torproject.org/about-tor/security/attacks-on-onion-routing/
 https://mas.owasp.org/MASVS/
 
-Risultati: tests/RESULTS.txt, tests/TOR_CONTROL_RESULTS.txt,
-AUDIT_SICUREZZA.md, COLLAUDO.txt. Test riproducibili su Linux con
+Risultati: collaudi/RESULTS.txt, collaudi/TOR_CONTROL_RESULTS.txt,
+AUDIT_SICUREZZA.md, collaudi/COLLAUDO.txt. Test riproducibili su Linux con
 sh tests/run-host-tests.sh (opzionale: /percorso/tor per test offline).
 
 ## Verifica build

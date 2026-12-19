@@ -207,11 +207,38 @@ cd YapOn
 ./gradlew :app:assembleDebug
 ```
 
-Windows:
+### Windows: aggiorna, compila e installa con un doppio clic
 
-```bat
-gradlew.bat :app:assembleDebug
-```
+Dopo aver clonato il repository in una cartella locale, apri
+**[`YapOn_Aggiorna_Compila_Installa.bat`](YapOn_Aggiorna_Compila_Installa.bat)**.
+Il launcher avvia [`tools/YapOn_Build.ps1`](tools/YapOn_Build.ps1), utilizzabile
+con Windows PowerShell 5.1 e PowerShell 7.
+
+Occorrono Git per Windows (con accesso al repository privato tramite Git
+Credential Manager o SSH), JDK 17+, Android SDK 35 e Platform-Tools.
+Lo script cerca l'SDK in `local.properties`, `ANDROID_HOME`,
+`ANDROID_SDK_ROOT` e nella posizione standard di Android Studio; cerca
+ADB nell'SDK o nel PATH.
+
+1. Aggiorna il branch corrente da `origin` **solo in fast-forward**.
+   Se ci sono modifiche locali o commit non pubblicati, si ferma.
+   Non esegue reset, stash, clean né sovrascritture forzate.
+2. Compila tramite `gradlew.bat :app:assembleDebug`.
+3. Mostra i dispositivi ADB autorizzati con nome, seriale e tipo di collegamento
+   (USB, rete/Wi-Fi o emulatore). Scegli il numero corrispondente; `R` aggiorna
+   l'elenco, `C` connette un indirizzo IP:porta, `P` esegue l'associazione
+   tramite codice di Debug wireless e `Q` annulla l'installazione.
+4. Installa solo sul dispositivo scelto con `adb -s SERIAL install -r APK`.
+   Non disinstalla YapOn, non cancella i dati e non concede permessi in modo
+   automatico. Se firma o versione non sono compatibili, segnala l'errore.
+
+Per USB, abilita Debug USB e accetta l'autorizzazione sul telefono.
+Per Wi-Fi, abilita Debug wireless nelle opzioni sviluppatore; la porta di
+associazione e quella di connessione sono distinte. Usa `P` se necessario
+e poi `C` con l'indirizzo di connessione mostrato da Android.
+
+Non occorre clonare nuovamente o sostituire il progetto a ogni versione.
+Per compilare soltanto, resta disponibile `gradlew.bat :app:assembleDebug`.
 
 APK generato: `app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -241,8 +268,9 @@ equivalgono a 639 prove su Android fisico, a un APK release firmato o a un
 audit indipendente. Rimangono da eseguire le verifiche di interfaccia,
 prestazioni, trasmissione tra dispositivi su Tor pubblico e avvio reale.
 
-Risultati: [TEST_3.1_RESULTS.txt](TEST_3.1_RESULTS.txt).
-Procedura su dispositivi: [COLLAUDO.txt](COLLAUDO.txt).
+Risultati: [TEST_3.1_RESULTS.txt](docs/collaudi/TEST_3.1_RESULTS.txt).
+Procedura su dispositivi: [COLLAUDO.txt](docs/collaudi/COLLAUDO.txt).
+Tutti i rapporti: [docs/collaudi/](docs/collaudi/).
 
 ## Struttura del progetto
 
@@ -258,13 +286,13 @@ YapOn/
 │       └── AndroidManifest.xml
 ├── branding/                # Identità visiva
 ├── docs/                    # Documentazione e storico
+│   └── collaudi/            # Procedure e risultati di tutte le versioni
 ├── gradle/                  # Wrapper e ricomposizione atlante
-├── tests/                   # Suite automatizzata e risultati storici
-├── tools/                   # Generazione/verifica atlante offline
+├── tests/                   # Sorgenti e runner dei test automatici
+├── tools/                   # Atlante offline e script build Windows
 ├── AUDIT_SICUREZZA.md
-├── COLLAUDO.txt
 ├── MAPPE_OFFLINE.md
-├── TEST_3.1_RESULTS.txt
+├── YapOn_Aggiorna_Compila_Installa.bat
 └── README.md
 ```
 
@@ -300,7 +328,7 @@ gruppo. Non sono previste qui chiamate VoIP o videoconferenze.
 - [Design YapOn](DESIGN_YAPON.md)
 - [Audit e verifiche di sicurezza](AUDIT_SICUREZZA.md)
 - [Atlante offline e attribuzioni](MAPPE_OFFLINE.md)
-- [Procedura di collaudo](COLLAUDO.txt)
+- [Procedura di collaudo](docs/collaudi/COLLAUDO.txt)
 
 Dipendenze principali:
 [Guardian Project · Tor Android](https://github.com/guardianproject/tor-android),

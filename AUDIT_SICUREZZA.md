@@ -239,7 +239,7 @@ non sono impediti dal protocollo. Nessuna garanzia di anonimato assoluto.
   dipende dal mittente, non dal protocollo.
 - Nessun test di penetrazione dinamico su Android fisico, nessuna
   garanzia assoluta di anonimato. Test host e compilazione Java/
-  AAPT2/D8 inclusi; verifiche runtime indicate in COLLAUDO.txt.
+  AAPT2/D8 inclusi; verifiche runtime indicate in docs/collaudi/COLLAUDO.txt.
 
 # Aggiornamento 1.1 — privacy lettura, presenza e media
 
@@ -300,7 +300,7 @@ non sono impediti dal protocollo. Nessuna garanzia di anonimato assoluto.
 - Esito host: protocollo e storage, fuzzing, Tor locale e 8 nuove
   asserzioni di trasferimento simultaneo superati. Non eseguito
   penetration test dinamico del servizio su Android, collaudo
-  reale a schermo spento o su Internet. Vedi tests/BUILD_RESULTS.txt.
+  reale a schermo spento o su Internet. Vedi docs/collaudi/BUILD_RESULTS.txt.
 
 ---
 

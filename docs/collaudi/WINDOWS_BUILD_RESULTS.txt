@@ -1,0 +1,23 @@
+YapOn - Launcher Windows
+Verifiche del 19 dicembre 2026
+
+Ambiente: Linux, Git locale temporaneo, analisi statica.
+PASS - Tutti i 47 rapporti preesistenti conservati byte per byte.
+PASS - Launcher BAT richiama lo script PowerShell e propaga il codice di uscita.
+PASS - Ordine delle operazioni: aggiornamento, build, scelta, installazione.
+PASS - Installazione con seriale ADB esplicito e opzione -r.
+PASS - Nessun comando Git distruttivo nelle operazioni dello script.
+PASS - Regex dell'elenco ADB su esempi USB, Wi-Fi, mDNS, emulatore,
+       dispositivo non autorizzato/offline e intestazioni da ignorare.
+PASS - Fixture Git: aggiornamento fast-forward con remote locale.
+PASS - Fixture Git: identificazione di modifiche locali e rifiuto
+       dell'avanzamento quando il branch e avanti o divergente.
+       Verificate le singole operazioni Git, non l'esecuzione di PowerShell.
+
+DA COLLAUDARE SU WINDOWS (runtime non disponibile nell'ambiente Linux):
+- Avvio del BAT con Windows PowerShell 5.1 e percorso con spazi.
+- Autenticazione GitHub del repository privato.
+- Build Gradle con Java e SDK locali.
+- Menu ADB con piu dispositivi, collegamento/pairing Wi-Fi, USB e annullamento.
+- Installazione reale e aggiornamento di una build firmata compatibile.
+- Verifica degli errori (dispositivo scollegato, build fallita, firma diversa).
