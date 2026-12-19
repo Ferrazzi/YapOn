@@ -84,6 +84,57 @@ final class ChatRuntime implements MediaActions.Host {
     BlobStore.Meta ownAvatar;
     int wallpaperLight=-1,wallpaperDark=-1,wallpaperStyleLight,wallpaperStyleDark;
     String notificationSoundUri="";
+    CallManager callManager;
+    void sendCallSignal(String contactCode,String data){Session s=sessions.get(contactCode);if(s!=null&&valid(s))s.link.send(data);}
+    int missedCalls;
+    CallActivity activeCallActivity;
+    void launchCallScreen(String contactCode,boolean video,boolean incoming){
+        android.content.Intent i=new android.content.Intent(context,CallActivity.class);
+        i.putExtra(CallActivity.EXTRA_CONTACT,contactCode);
+        i.putExtra(CallActivity.EXTRA_VIDEO,video);
+        i.putExtra(CallActivity.EXTRA_INCOMING,incoming);
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        context.startActivity(i);
+    }
+    void initCallManager(){
+        if(callManager!=null)return;
+        callManager=new CallManager(context,new CallManager.Callback(){
+            public void onCallState(int state){
+                changedState();
+                if(state==CallManager.RINGING_IN){
+                    String code=callManager.contactCode;boolean vid=callManager.videoEnabled;
+                    ChatStore.Contact c=store.find(code);String name=c!=null?c.name:"Contatto";
+                    CallActivity.showCallNotification(context,name,code,vid);
+                    launchCallScreen(code,vid,true);
+                }else if(state==CallManager.ACTIVE||state==CallManager.ENDED){
+                    CallActivity.cancelCallNotification(context);
+                    if(activeCallActivity!=null)activeCallActivity.updateUI();
+                }
+                if(activeCallActivity!=null)activeCallActivity.updateUI();
+            }
+            public void onRemoteStream(org.webrtc.MediaStream stream){changedState();if(activeCallActivity!=null)activeCallActivity.onRemoteStream(stream);}
+            public void onSignal(String data){sendCallSignal(callManager.contactCode,data);}
+            public void onCallEnded(String contactCode,boolean video,int endReason,long durationMs){
+                if(contactCode.isEmpty())return;
+                ChatStore.Contact c=store.find(contactCode);if(c==null)return;
+                boolean outgoing=endReason!=CallManager.END_MISSED;
+                String label;
+                if(endReason==CallManager.END_MISSED){label=(video?"Videochiamata":"Chiamata")+" persa";missedCalls++;}
+                else if(endReason==CallManager.END_BUSY)label=(video?"Videochiamata":"Chiamata")+" · Occupato";
+                else if(endReason==CallManager.END_DECLINED)label=(video?"Videochiamata":"Chiamata")+" rifiutata";
+                else if(endReason==CallManager.END_FAILED)label=(video?"Videochiamata":"Chiamata")+" non riuscita";
+                else if(durationMs>0){long secs=durationMs/1000;label=(video?"Videochiamata":"Chiamata")+" · "+String.format(java.util.Locale.US,"%02d:%02d",secs/60,secs%60);}
+                else label=(video?"Videochiamata":"Chiamata")+" annullata";
+                String callMsgId=UUID.randomUUID().toString();
+                String text="CALL:"+(video?"V":"A")+":"+(outgoing?"O":"I")+":"+endReason+":"+durationMs+":"+label;
+                ChatStore.Message msg=new ChatStore.Message(callMsgId,text,outgoing,true,System.currentTimeMillis());
+                msg.kind="TEXT";
+                if(c.messages.size()<2000){c.messages.add(msg);persist();changed(c,false);}
+                Session s=sessions.get(contactCode);
+                if(s!=null&&valid(s))s.link.send("M "+callMsgId+" "+text);
+            }
+        });
+    }
     private long restartAt;
     static final class Request {
         final String code,onion,name,cap;final long time;
@@ -1316,7 +1367,15 @@ final class ChatRuntime implements MediaActions.Host {
                 if(send(reactionPacket(c,m).frame())){reactionFlight.put(key,now);if(reactionFlight.size()>512)reactionFlight.remove(reactionFlight.keySet().iterator().next());if(++n>=4)return;}
             }}
         }
+        void callFrame(String data){
+            if(data.startsWith("OFFER ")){if(callManager!=null)callManager.handleOffer(data.substring(6));else{initCallManager();callManager.contactCode=contact.code;callManager.handleOffer(data.substring(6));}return;}
+            if(data.startsWith("ANSWER ")){if(callManager!=null)callManager.handleAnswer(data.substring(7));return;}
+            if(data.startsWith("ICE ")){if(callManager!=null)callManager.handleIce(data.substring(4));return;}
+            if(data.equals("END")){if(callManager!=null)callManager.handleEnd();return;}
+            if(data.equals("BUSY")){if(callManager!=null)callManager.handleBusy();return;}
+        }
         void frame(String data){
+            if(data.startsWith("V ")){callFrame(data.substring(2));return;}
             if(ActivityWire.control(data)){activityFrame(data);return;}
             if(ReactionWire.control(data)){lastActivity=SystemClock.elapsedRealtime();reactionFrame(this,data);return;}
             if(IntroWire.control(data)){lastActivity=SystemClock.elapsedRealtime();introFrame(this,data);flush();return;}

@@ -67,6 +67,31 @@ final class Glyph extends View {
             case "pause":path(c,9,5,9,19);path(c,16,5,16,19);break;
             case "stop":c.drawRoundRect(6,6,18,18,2,2,p);break;
             case "shield":path(c,12,2,21,6,20,14,16,19,12,22,8,19,4,14,3,6,12,2);path(c,8,12,11,15,16,9);break;
+            case "phone":{
+                Path ph=new Path();ph.moveTo(9.2f,2.8f);ph.lineTo(6.5f,2.8f);ph.cubicTo(4.8f,2.8f,3.5f,4.8f,4.2f,7.5f);ph.cubicTo(5.6f,12.5f,8.5f,16.2f,12,18.5f);ph.cubicTo(15.5f,20.8f,18.5f,21.5f,20.2f,20f);ph.lineTo(21.2f,17.5f);ph.cubicTo(21.5f,17,21.3f,16.3f,20.8f,16f);ph.lineTo(17.2f,14.2f);ph.cubicTo(16.7f,13.9f,16,14,15.6f,14.5f);ph.lineTo(14.5f,15.8f);ph.cubicTo(13,15,11.5f,13.8f,10.2f,12.2f);ph.lineTo(11.5f,10.8f);ph.cubicTo(11.9f,10.3f,11.8f,9.6f,11.3f,9.2f);ph.lineTo(9.2f,5f);ph.cubicTo(8.8f,4.5f,8.1f,4.3f,7.5f,4.6f);
+                c.drawPath(ph,p);break;}
+            case "videocam":{
+                c.drawRoundRect(2.5f,6,15.5f,18,2.5f,2.5f,p);
+                Path vp=new Path();vp.moveTo(15.5f,10);vp.lineTo(20.5f,6.5f);vp.cubicTo(21.2f,6,22,6.5f,22,7.3f);vp.lineTo(22,16.7f);vp.cubicTo(22,17.5f,21.2f,18,20.5f,17.5f);vp.lineTo(15.5f,14);
+                c.drawPath(vp,p);break;}
+            case "call_end":{
+                Path ce=new Path();ce.moveTo(3,13.5f);ce.cubicTo(3,11.5f,5,9.5f,8.5f,8.5f);ce.lineTo(8.5f,11);ce.cubicTo(8.5f,11.5f,8,12,7.5f,12);ce.lineTo(5.5f,12);ce.cubicTo(5,12,4.5f,12.5f,4.5f,13);
+                ce.moveTo(21,13.5f);ce.cubicTo(21,11.5f,19,9.5f,15.5f,8.5f);ce.lineTo(15.5f,11);ce.cubicTo(15.5f,11.5f,16,12,16.5f,12);ce.lineTo(18.5f,12);ce.cubicTo(19,12,19.5f,12.5f,19.5f,13);
+                c.drawPath(ce,p);path(c,8.5f,8.5f,12,7.5f,15.5f,8.5f);
+                p.setStyle(Paint.Style.FILL);c.drawCircle(12,16,1.6f,p);p.setStyle(Paint.Style.STROKE);break;}
+            case "mic_off":{
+                c.drawRoundRect(8.5f,2.5f,15.5f,14,3.5f,3.5f,p);
+                c.drawArc(5,5.5f,19,19,10,160,false,p);path(c,12,19,12,22);path(c,8.5f,22,15.5f,22);
+                path(c,4,20,20,4);break;}
+            case "speaker":{
+                Path sp=new Path();sp.moveTo(3,9);sp.lineTo(7,9);sp.lineTo(12,5);sp.lineTo(12,19);sp.lineTo(7,15);sp.lineTo(3,15);sp.close();c.drawPath(sp,p);
+                c.drawArc(13,8,19,16,315,90,false,p);
+                c.drawArc(12,5,22,19,320,80,false,p);break;}
+            case "switch_camera":{
+                c.drawRoundRect(2.5f,6,21.5f,20,2.5f,2.5f,p);path(c,8,6,9.5f,3,14.5f,3,16,6);
+                c.drawCircle(12,13,3.5f,p);
+                path(c,7,10,10,7);path(c,10,7,13,10);
+                path(c,17,16,14,19);path(c,14,19,11,16);break;}
         }c.restore();
     }
 }

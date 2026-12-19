@@ -1,0 +1,302 @@
+package com.ferra.directchat;
+import android.app.*;
+import android.content.*;
+import android.content.pm.ActivityInfo;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.media.*;
+import android.net.Uri;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import org.webrtc.*;
+
+public final class CallActivity extends Activity {
+    static final String EXTRA_CONTACT="call_contact",EXTRA_VIDEO="call_video",EXTRA_INCOMING="call_incoming";
+    private static final String CALL_CHANNEL="veylo_call_v1";
+    static final int CALL_NOTIFICATION_ID=200;
+    private ChatRuntime runtime;
+    private CallManager cm;
+    private Handler timer=new Handler(Looper.getMainLooper());
+    private SurfaceViewRenderer remoteView,localView;
+    private TextView stateLabel,timerLabel,nameLabel;
+    private ImageView avatarView;
+    private LinearLayout controlBar;
+    private View muteBtn,speakerBtn,videoBtn,cameraBtn;
+    private View rootLayout;
+    private Ringtone ringtone;
+    private Vibrator vibrator;
+    private boolean incoming,video,active,finishing;
+    private boolean remoteInited,localInited;
+    private String contactCode="",contactName="";
+
+    @Override protected void onCreate(Bundle b){
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        if(Build.VERSION.SDK_INT>=27)setShowWhenLocked(true);
+        if(Build.VERSION.SDK_INT>=27)setTurnScreenOn(true);
+        setVolumeControlStream(AudioManager.STREAM_VOICE_CALL);
+        contactCode=getIntent().getStringExtra(EXTRA_CONTACT);
+        video=getIntent().getBooleanExtra(EXTRA_VIDEO,false);
+        incoming=getIntent().getBooleanExtra(EXTRA_INCOMING,false);
+        try{runtime=ChatRuntime.get(this);}catch(Exception e){finish();return;}
+        cm=runtime.callManager;
+        ChatStore.Contact c=contactCode!=null?runtime.store.find(contactCode):null;
+        contactName=c!=null?c.name:"";
+        if(video)setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
+        else setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        buildUI();
+        runtime.activeCallActivity=this;
+        if(incoming)startRinging();
+        else startOutgoingTone();
+        updateUI();
+        cancelCallNotification();
+    }
+
+    private void buildUI(){
+        FrameLayout root=new FrameLayout(this);root.setBackgroundColor(0xFF1B1B1F);
+        rootLayout=root;
+        // remote video (fills screen)
+        remoteView=new SurfaceViewRenderer(this);
+        remoteView.setVisibility(View.GONE);
+        root.addView(remoteView,new FrameLayout.LayoutParams(-1,-1));
+        // center info
+        LinearLayout center=new LinearLayout(this);center.setOrientation(LinearLayout.VERTICAL);center.setGravity(Gravity.CENTER_HORIZONTAL);
+        center.setPadding(dp(24),dp(80),dp(24),0);
+        // avatar
+        avatarView=new ImageView(this);avatarView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        Bitmap avatarBmp=createAvatar(contactName);avatarView.setImageBitmap(avatarBmp);
+        FrameLayout.LayoutParams avLp=new FrameLayout.LayoutParams(dp(96),dp(96));
+        center.addView(avatarView,new LinearLayout.LayoutParams(dp(96),dp(96)));
+        gap(center,16);
+        nameLabel=text(contactName,28,Color.WHITE,true);nameLabel.setGravity(Gravity.CENTER);
+        center.addView(nameLabel,new LinearLayout.LayoutParams(-1,-2));gap(center,8);
+        stateLabel=text(incoming?"Chiamata in arrivo…":"Connessione…",16,0xBBFFFFFF,false);stateLabel.setGravity(Gravity.CENTER);
+        center.addView(stateLabel,new LinearLayout.LayoutParams(-1,-2));gap(center,8);
+        timerLabel=text("",22,0xDDFFFFFF,false);timerLabel.setGravity(Gravity.CENTER);
+        center.addView(timerLabel,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(center,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
+        // local video PiP
+        localView=new SurfaceViewRenderer(this);localView.setVisibility(View.GONE);
+        FrameLayout.LayoutParams pipLp=new FrameLayout.LayoutParams(dp(110),dp(155));
+        pipLp.gravity=Gravity.TOP|Gravity.END;pipLp.setMargins(dp(12),dp(60),dp(12),dp(12));
+        root.addView(localView,pipLp);
+        // controls
+        LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setGravity(Gravity.CENTER_HORIZONTAL);bottom.setPadding(dp(16),dp(12),dp(16),dp(32));
+        controlBar=new LinearLayout(this);controlBar.setOrientation(LinearLayout.HORIZONTAL);controlBar.setGravity(Gravity.CENTER);
+        bottom.addView(controlBar,new LinearLayout.LayoutParams(-1,-2));
+        // incoming: answer + decline
+        if(incoming){
+            LinearLayout incomingBar=new LinearLayout(this);incomingBar.setOrientation(LinearLayout.HORIZONTAL);incomingBar.setGravity(Gravity.CENTER);
+            incomingBar.setTag("incoming_bar");
+            incomingBar.addView(circleButton(0xFF4CAF50,"phone","Rispondi",()->acceptCall()),new LinearLayout.LayoutParams(dp(72),dp(72)));
+            gap2(incomingBar,40);
+            incomingBar.addView(circleButton(0xFFFF3B30,"call_end","Rifiuta",()->declineCall()),new LinearLayout.LayoutParams(dp(72),dp(72)));
+            bottom.addView(incomingBar,0,new LinearLayout.LayoutParams(-1,-2));
+            gap(bottom,20);
+        }
+        buildControls();
+        FrameLayout.LayoutParams bLp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
+        root.addView(bottom,bLp);
+        setContentView(root);
+    }
+
+    private void buildControls(){
+        controlBar.removeAllViews();
+        if(cm==null)return;
+        boolean isActive=cm.state==CallManager.ACTIVE;
+        muteBtn=circleButton(cm.muted?0xFF555555:0xFF3A3A3F,"mic"+(cm.muted?"_off":""),"Muto",()->{if(cm!=null)cm.toggleMute();buildControls();});
+        controlBar.addView(muteBtn,new LinearLayout.LayoutParams(dp(58),dp(58)));gap2(controlBar,16);
+        speakerBtn=circleButton(cm.speaker?0xFF555555:0xFF3A3A3F,"speaker","Speaker",()->{if(cm!=null)cm.toggleSpeaker();buildControls();});
+        controlBar.addView(speakerBtn,new LinearLayout.LayoutParams(dp(58),dp(58)));gap2(controlBar,16);
+        if(isActive||video){
+            videoBtn=circleButton(cm.videoEnabled?0xFF555555:0xFF3A3A3F,"videocam","Video",()->{if(cm!=null){cm.toggleVideo();setupVideo();buildControls();}});
+            controlBar.addView(videoBtn,new LinearLayout.LayoutParams(dp(58),dp(58)));gap2(controlBar,16);
+            if(cm.videoEnabled){
+                cameraBtn=circleButton(0xFF3A3A3F,"switch_camera","Camera",()->{if(cm!=null)cm.switchCamera();});
+                controlBar.addView(cameraBtn,new LinearLayout.LayoutParams(dp(58),dp(58)));gap2(controlBar,16);
+            }
+        }
+        if(!incoming||cm.state==CallManager.ACTIVE){
+            View end=circleButton(0xFFFF3B30,"call_end","Termina",()->hangUp());
+            controlBar.addView(end,new LinearLayout.LayoutParams(dp(64),dp(64)));
+        }
+    }
+
+    private View circleButton(int bgColor,String icon,String desc,Runnable action){
+        FrameLayout frame=new FrameLayout(this);
+        GradientDrawable bg=new GradientDrawable();bg.setShape(GradientDrawable.OVAL);bg.setColor(bgColor);
+        frame.setBackground(bg);
+        Glyph g=new Glyph(this,icon,Color.WHITE);
+        FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(dp(28),dp(28),Gravity.CENTER);
+        frame.addView(g,gp);
+        frame.setContentDescription(desc);
+        frame.setOnClickListener(v->action.run());
+        return frame;
+    }
+
+    private void acceptCall(){
+        stopRinging();
+        if(cm!=null&&cm.state==CallManager.RINGING_IN){
+            cm.acceptCall(cm.getPendingOffer(),video);
+            incoming=false;
+            View bar=findViewByTag("incoming_bar");if(bar!=null)bar.setVisibility(View.GONE);
+            setupVideo();buildControls();updateUI();
+        }
+    }
+    private View findViewByTag(String tag){return ((ViewGroup)rootLayout).findViewWithTag(tag);}
+
+    private void declineCall(){
+        stopRinging();if(cm!=null)cm.endCall(true,CallManager.END_DECLINED);
+        finishCall();
+    }
+    private void hangUp(){
+        stopRinging();stopOutgoingTone();if(cm!=null)cm.endCall(true);
+        finishCall();
+    }
+    private void finishCall(){
+        finishing=true;
+        if(stateLabel!=null)stateLabel.setText("Chiamata terminata");
+        timer.postDelayed(()->{releaseVideo();finish();},1500);
+    }
+
+    private void setupVideo(){
+        if(cm==null)return;
+        try{
+            if(!remoteInited&&remoteView!=null){remoteView.init(cm.egl().getEglBaseContext(),null);remoteView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);remoteInited=true;}
+        }catch(Exception ignored){}
+        try{
+            if(!localInited&&localView!=null){localView.init(cm.egl().getEglBaseContext(),null);localView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);localView.setZOrderMediaOverlay(true);localView.setMirror(true);localInited=true;}
+        }catch(Exception ignored){}
+        VideoTrack local=cm.getLocalVideoTrack();
+        if(local!=null&&cm.videoEnabled){localView.setVisibility(View.VISIBLE);local.addSink(localView);}
+        else localView.setVisibility(View.GONE);
+    }
+
+    void onRemoteStream(MediaStream stream){
+        runOnUiThread(()->{
+            if(stream.videoTracks.size()>0){
+                remoteView.setVisibility(View.VISIBLE);
+                stream.videoTracks.get(0).addSink(remoteView);
+                if(avatarView!=null)avatarView.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    private final Runnable timerTick=new Runnable(){public void run(){
+        if(cm!=null&&cm.state==CallManager.ACTIVE&&timerLabel!=null){
+            long secs=(System.currentTimeMillis()-cm.startTime)/1000;
+            timerLabel.setText(String.format(java.util.Locale.US,"%02d:%02d",secs/60,secs%60));
+            timer.postDelayed(this,1000);
+        }
+    }};
+
+    void updateUI(){
+        if(finishing||cm==null)return;
+        int state=cm.state;
+        if(state==CallManager.RINGING_OUT){stateLabel.setText("Squilla…");}
+        else if(state==CallManager.RINGING_IN){stateLabel.setText("Chiamata in arrivo…");}
+        else if(state==CallManager.ACTIVE){
+            stateLabel.setText(cm.videoEnabled?"Videochiamata in corso":"In chiamata");
+            stopRinging();stopOutgoingTone();
+            timer.removeCallbacks(timerTick);timer.post(timerTick);
+            setupVideo();buildControls();
+        }else if(state==CallManager.ENDED&&!finishing){finishCall();}
+    }
+
+    private void startRinging(){
+        try{
+            Uri ringtoneUri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            ringtone=RingtoneManager.getRingtone(this,ringtoneUri);
+            if(ringtone!=null){
+                if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);
+                ringtone.play();
+            }
+        }catch(Exception ignored){}
+        try{
+            vibrator=(Vibrator)getSystemService(VIBRATOR_SERVICE);
+            if(vibrator!=null)vibrator.vibrate(VibrationEffect.createWaveform(new long[]{0,500,300,500},0));
+        }catch(Exception ignored){}
+    }
+    private void stopRinging(){
+        if(ringtone!=null){try{ringtone.stop();}catch(Exception ignored){}ringtone=null;}
+        if(vibrator!=null){try{vibrator.cancel();}catch(Exception ignored){}vibrator=null;}
+    }
+
+    private MediaPlayer outTone;
+    private void startOutgoingTone(){
+        try{
+            outTone=MediaPlayer.create(this,android.provider.Settings.System.DEFAULT_RINGTONE_URI);
+            if(outTone!=null){outTone.setLooping(true);outTone.setVolume(0.3f,0.3f);outTone.start();}
+        }catch(Exception ignored){}
+    }
+    private void stopOutgoingTone(){
+        if(outTone!=null){try{outTone.stop();outTone.release();}catch(Exception ignored){}outTone=null;}
+    }
+
+    private void releaseVideo(){
+        if(localView!=null){try{localView.release();}catch(Exception ignored){}localView=null;}
+        if(remoteView!=null){try{remoteView.release();}catch(Exception ignored){}remoteView=null;}
+    }
+
+    @Override protected void onDestroy(){
+        timer.removeCallbacks(timerTick);stopRinging();stopOutgoingTone();releaseVideo();
+        if(runtime!=null&&runtime.activeCallActivity==this)runtime.activeCallActivity=null;
+        super.onDestroy();
+    }
+    @Override public void onBackPressed(){
+        // don't allow back during active call
+        if(cm!=null&&(cm.state==CallManager.ACTIVE||cm.state==CallManager.RINGING_OUT))return;
+        if(cm!=null&&cm.state==CallManager.RINGING_IN){declineCall();return;}
+        super.onBackPressed();
+    }
+
+    // ---- Notification for incoming calls ----
+    static void showCallNotification(Context ctx,String contactName,String contactCode,boolean video){
+        NotificationManager nm=ctx.getSystemService(NotificationManager.class);
+        NotificationChannel ch=new NotificationChannel(CALL_CHANNEL,"Chiamate in arrivo",NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription("Chiamate vocali e video in arrivo");ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        ch.setSound(null,null);// sound is played by activity
+        nm.createNotificationChannel(ch);
+        Intent full=new Intent(ctx,CallActivity.class);full.putExtra(EXTRA_CONTACT,contactCode);full.putExtra(EXTRA_VIDEO,video);full.putExtra(EXTRA_INCOMING,true);
+        full.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent fullPi=PendingIntent.getActivity(ctx,201,full,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        Intent decline=new Intent(ctx,CallActivity.class);decline.setAction("DECLINE");decline.putExtra(EXTRA_CONTACT,contactCode);
+        decline.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent declinePi=PendingIntent.getActivity(ctx,202,decline,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder b=new Notification.Builder(ctx,CALL_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_chat)
+            .setContentTitle(video?"Videochiamata in arrivo":"Chiamata in arrivo")
+            .setContentText(contactName)
+            .setCategory(Notification.CATEGORY_CALL)
+            .setFullScreenIntent(fullPi,true)
+            .setContentIntent(fullPi)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Rifiuta",declinePi).build())
+            .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_call,"Rispondi",fullPi).build());
+        nm.notify(CALL_NOTIFICATION_ID,b.build());
+    }
+    static void cancelCallNotification(Context ctx){
+        try{ctx.getSystemService(NotificationManager.class).cancel(CALL_NOTIFICATION_ID);}catch(Exception ignored){}
+    }
+    private void cancelCallNotification(){cancelCallNotification(this);}
+
+    // helpers
+    private int dp(float v){return(int)(v*getResources().getDisplayMetrics().density+.5f);}
+    private TextView text(String s,int sp,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(sp);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);return t;}
+    private void gap(LinearLayout p,int dp){View v=new View(this);p.addView(v,new LinearLayout.LayoutParams(-1,dp(dp)));}
+    private void gap2(LinearLayout p,int dp){View v=new View(this);p.addView(v,new LinearLayout.LayoutParams(dp(dp),-2));}
+    private Bitmap createAvatar(String name){
+        int size=96;Bitmap bmp=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+        Canvas cv=new Canvas(bmp);Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(0xFF5B8DEF);cv.drawCircle(size/2f,size/2f,size/2f,paint);
+        if(name!=null&&!name.isEmpty()){
+            paint.setColor(Color.WHITE);paint.setTextSize(36);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.DEFAULT_BOLD);
+            Paint.FontMetrics fm=paint.getFontMetrics();
+            cv.drawText(name.substring(0,1).toUpperCase(),size/2f,size/2f-(fm.ascent+fm.descent)/2f,paint);
+        }
+        return bmp;
+    }
+}

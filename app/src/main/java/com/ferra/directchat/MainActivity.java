@@ -29,7 +29,7 @@ public final class MainActivity extends Activity {
     private EditText shortCodeInput;private String shortCodeDraft="";
     private AttachmentGallery attachmentGallery;private boolean galleryPermissionPending;
     private int screen=0,previousScreen=0,settingsReturn=0,introReturn=0;
-    private static final int CHATS=0, CONTACTS=1, PROFILE=2, ADD=3, PRIVACY=4, PROTECTION=5, QUARANTINE=6, SETTINGS=7, NOTIFICATIONS=8, NETWORK=9, MAPS=10, PERMISSIONS=11, ABOUT=12, INTRODUCTIONS=13, OUTBOX=14, BACKUP=15;
+    private static final int CHATS=0, CONTACTS=1, PROFILE=2, ADD=3, PRIVACY=4, PROTECTION=5, QUARANTINE=6, SETTINGS=7, NOTIFICATIONS=8, NETWORK=9, MAPS=10, PERMISSIONS=11, ABOUT=12, INTRODUCTIONS=13, OUTBOX=14, BACKUP=15, CALLS=16;
     private static final int BACKUP_CREATE=630,BACKUP_OPEN=631;
     private ProgressBar backupBar;private TextView backupLabel,backupInfo;private View backupActions;
     private int outboxReturn=CHATS,outboxLimit=100;
@@ -280,6 +280,7 @@ public final class MainActivity extends Activity {
         if(screen==ABOUT){renderAbout();return;}
         if(screen==PROTECTION){renderProtection();return;}
         if(screen==QUARANTINE){renderQuarantine();return;}
+        if(screen==CALLS){renderCallsScreen();return;}
         if(displayed!=null){renderChat();return;}
         if(screen==PROFILE){titleBar("Il mio profilo",()->{screen=CHATS;render();});scrollBody(20);renderProfile();return;}
         LinearLayout h=row();h.setBackgroundColor(headerColor);h.setPadding(dp(13),0,dp(3),0);
@@ -290,8 +291,11 @@ public final class MainActivity extends Activity {
         LinearLayout search=row();search.setPadding(dp(8),0,dp(12),0);search.setBackground(shape(secondary,24));layout(search,new Glyph(this,"search",muted),34,43);
         filterInput=new EditText(this);filterInput.setTextSize(15);filterInput.setTextColor(ink);filterInput.setHintTextColor(muted);filterInput.setSingleLine(true);filterInput.setHint(screen==CHATS?"Cerca una chat":"Cerca un contatto");filterInput.setBackgroundColor(Color.TRANSPARENT);filterInput.setPadding(0,0,0,0);filterInput.setText(contactFilter);search.addView(filterInput,new LinearLayout.LayoutParams(0,dp(44),1));
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(44));sp.setMargins(dp(15),dp(12),dp(15),dp(4));root.addView(search,sp);
-        LinearLayout tabs=row();String[] names={"Chat","Contatti","Profilo"};String[] icons={"chat","contacts","profile"};
-        for(int i=0;i<names.length;i++){final int index=i;LinearLayout tab=column();tab.setGravity(Gravity.CENTER);int color=screen==i?accent:muted;layout(tab,new Glyph(this,icons[i],color),32,30);layout(tab,centered(names[i],12,color,true),-1,22);View bar=new View(this);bar.setBackgroundColor(screen==i?accent:edge);layout(tab,bar,-1,2);tab.setContentDescription(names[i]);tab.setSelected(screen==i);tab.setOnClickListener(v->{screen=index;contactFilter="";render();});tabs.addView(tab,new LinearLayout.LayoutParams(0,dp(54),1));}layout(root,tabs,-1,54);
+        LinearLayout tabs=row();String[] names={"Chat","Contatti","Chiamate","Profilo"};String[] icons={"chat","contacts","phone","profile"};int[] screens={CHATS,CONTACTS,CALLS,PROFILE};
+        for(int i=0;i<names.length;i++){final int scr=screens[i];LinearLayout tab=column();tab.setGravity(Gravity.CENTER);int color=screen==scr?accent:muted;
+            Glyph ico=new Glyph(this,icons[i],color);layout(tab,ico,32,30);
+            if(scr==CALLS&&runtime.missedCalls>0){TextView badge=label(String.valueOf(runtime.missedCalls),9,Color.WHITE,true);badge.setGravity(Gravity.CENTER);badge.setPadding(dp(4),0,dp(4),0);badge.setMinWidth(dp(16));badge.setBackground(shape(danger,8));layout(tab,badge,-2,-2);}
+            layout(tab,centered(names[i],12,color,true),-1,22);View bar=new View(this);bar.setBackgroundColor(screen==scr?accent:edge);layout(tab,bar,-1,2);tab.setContentDescription(names[i]);tab.setSelected(screen==scr);tab.setOnClickListener(v->{screen=scr;contactFilter="";if(scr==CALLS)runtime.missedCalls=0;render();});tabs.addView(tab,new LinearLayout.LayoutParams(0,dp(54),1));}layout(root,tabs,-1,54);
         requestBadge=action("",false,this::showRequests);LinearLayout.LayoutParams badgeParams=new LinearLayout.LayoutParams(-1,-2);badgeParams.setMargins(dp(15),dp(6),dp(15),dp(4));root.addView(requestBadge,badgeParams);introBadge=action("",false,this::showIntroductions);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.setMargins(dp(15),dp(4),dp(15),dp(4));root.addView(introBadge,ip);updateRequestBadge();
         outboxBadge=action("",false,this::openOutbox);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(-1,-2);op.setMargins(dp(15),dp(4),dp(15),dp(4));root.addView(outboxBadge,op);updateOutboxBadge();
         FrameLayout content=new FrameLayout(this);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=column();body.setPadding(0,dp(2),0,dp(78));scroll.addView(body);content.addView(scroll,new FrameLayout.LayoutParams(-1,-1));root.addView(content,new LinearLayout.LayoutParams(-1,0,1));contactRows=body;renderContacts(screen==CHATS);
@@ -807,6 +811,10 @@ public final class MainActivity extends Activity {
         View headAvatar=contactAvatar(displayed,15);headAvatar.setOnClickListener(v->contactDetails(displayed));layout(head,headAvatar,43,43);horizontalGap(head,10);
         LinearLayout title=column();chatTitle=label(displayed.name,17,ink,true);chatTitle.setSingleLine(true);chatTitle.setEllipsize(TextUtils.TruncateAt.END);layout(title,chatTitle,-1,-2);
         LinearLayout sub=row();layout(sub,new Glyph(this,"shield",accent),17,18);statusView=label("",11,accent,false);statusView.setMaxLines(2);sub.addView(statusView,new LinearLayout.LayoutParams(0,-2,1));layout(title,sub,-1,-2);head.addView(title,new LinearLayout.LayoutParams(0,-2,1));title.setOnClickListener(v->contactDetails(displayed));
+        if(!displayed.isGroup()&&!displayed.groupOnly&&"-".equals(displayed.inviteCap)){
+            layout(head,iconButton("phone",ink,false,"Chiamata vocale",()->startCall(false)),43,48);
+            layout(head,iconButton("videocam",ink,false,"Videochiamata",()->startCall(true)),43,48);
+        }
         Glyph chatMore=iconButton("more",ink,false,"Menu conversazione",()->{});chatMore.setOnClickListener(v->chatMenu(v));layout(head,chatMore,43,48);layout(root,head,-1,-2);line(root);updateStatus();
         messageScroll=new ScrollView(this);messageScroll.setFillViewport(true);messageScroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->scheduleVisibleScan());messageScroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->{
             if(v==messageScroll&&messageList!=null&&ob>ot&&b-t!=ob-ot&&messageList.getHeight()-(ob-ot)-messageScroll.getScrollY()<dp(50))
@@ -832,6 +840,10 @@ public final class MainActivity extends Activity {
     }
     private void contactDetails(ChatStore.Contact c){if(c==null)return;if(c.isGroup()){groupDetails(c);return;}LinearLayout panel=column();panel.setPadding(dp(18),dp(6),dp(18),dp(8));panel.setGravity(Gravity.CENTER_HORIZONTAL);View avatar=contactAvatar(c,30);layout(panel,avatar,80,80);gap(panel,8);layout(panel,centered(c.name,22,ink,true),-1,-2);gap(panel,6);layout(panel,centered(Alias.shortCode(c.code),13,muted,false),-1,-2);gap(panel,10);
         ScrollView detailsScroll=new ScrollView(this);detailsScroll.addView(panel);AlertDialog dialog=dialogBuilder().setTitle("Informazioni contatto").setView(detailsScroll).setNegativeButton("Chiudi",null).create();
+        if(!c.groupOnly&&"-".equals(c.inviteCap)){
+            settingRow(panel,"phone","Chiamata vocale","Avvia chiamata audio",()->{dialog.dismiss();displayed=c;startCall(false);});line(panel);
+            settingRow(panel,"videocam","Videochiamata","Avvia videochiamata",()->{dialog.dismiss();displayed=c;startCall(true);});line(panel);
+        }
         settingRow(panel,"shield","Verifica identità","Confronta la chiave completa",()->{dialog.dismiss();showIdentity(c);});line(panel);
         if(runtime.directIntroPeer(c)){
             settingRow(panel,"person_add","Presenta un contatto","Scegli chi fargli conoscere",()->{dialog.dismiss();presentTo(c);});line(panel);
@@ -843,6 +855,45 @@ public final class MainActivity extends Activity {
         settingRow(panel,"profile","Elimina contatto","Rimuovi dalla rubrica YapOn",()->{dialog.dismiss();deleteChat(c,true);},danger);dialog.show();
     }
 
+    private void renderCallsScreen(){
+        LinearLayout h=row();h.setBackgroundColor(headerColor);h.setPadding(dp(13),0,dp(3),0);
+        layout(h,mark(),34,34);horizontalGap(h,4);TextView word=label("Chiamate",22,Color.WHITE,true);h.addView(word,new LinearLayout.LayoutParams(0,-2,1));
+        layout(root,h,-1,58);
+        LinearLayout tabs=row();String[] names={"Chat","Contatti","Chiamate","Profilo"};String[] icons={"chat","contacts","phone","profile"};int[] screens={CHATS,CONTACTS,CALLS,PROFILE};
+        for(int i=0;i<names.length;i++){final int scr=screens[i];LinearLayout tab=column();tab.setGravity(Gravity.CENTER);int color=screen==scr?accent:muted;
+            layout(tab,new Glyph(this,icons[i],color),32,30);layout(tab,centered(names[i],12,color,true),-1,22);View bar=new View(this);bar.setBackgroundColor(screen==scr?accent:edge);layout(tab,bar,-1,2);tab.setContentDescription(names[i]);tab.setSelected(screen==scr);tab.setOnClickListener(v->{screen=scr;contactFilter="";if(scr==CALLS)runtime.missedCalls=0;render();});tabs.addView(tab,new LinearLayout.LayoutParams(0,dp(54),1));}layout(root,tabs,-1,54);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout list=column();list.setPadding(dp(12),dp(8),dp(12),dp(16));scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        ArrayList<ChatStore.Message> calls=new ArrayList<>();ArrayList<ChatStore.Contact> callContacts=new ArrayList<>();
+        for(ChatStore.Contact ct:runtime.store.contacts)for(ChatStore.Message m:ct.messages)if(m.text.startsWith("CALL:")){calls.add(m);callContacts.add(ct);}
+        if(calls.isEmpty()){TextView empty=label("Nessuna chiamata",15,muted,false);empty.setGravity(Gravity.CENTER);empty.setPadding(0,dp(40),0,0);layout(list,empty,-1,-2);return;}
+        // sort by time descending
+        Integer[] idx=new Integer[calls.size()];for(int i=0;i<idx.length;i++)idx[i]=i;java.util.Arrays.sort(idx,(a,b)->Long.compare(calls.get(b).time,calls.get(a).time));
+        java.text.SimpleDateFormat fmt=new java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale.ITALIAN);
+        for(int ii=0;ii<Math.min(idx.length,200);ii++){int ci=idx[ii];ChatStore.Message m=calls.get(ci);ChatStore.Contact ct=callContacts.get(ci);
+            String[]cp=m.text.split(":",-1);boolean isVideo=cp.length>=2&&cp[1].equals("V");boolean outgoing=cp.length>=3&&cp[2].equals("O");
+            int endReason=cp.length>=4?Integer.parseInt(cp[3]):0;boolean isMissed=endReason==CallManager.END_MISSED;
+            String callLabel=cp.length>=6?cp[5]:(isVideo?"Videochiamata":"Chiamata");
+            LinearLayout row=row();row.setPadding(dp(4),dp(10),dp(4),dp(10));row.setGravity(Gravity.CENTER_VERTICAL);
+            View av=contactAvatar(ct,12);layout(row,av,40,40);horizontalGap(row,12);
+            LinearLayout info=column();TextView nameV=label(ct.name,16,ink,true);layout(info,nameV,-1,-2);
+            LinearLayout sub=row();sub.setGravity(Gravity.CENTER_VERTICAL);
+            layout(sub,new Glyph(this,isVideo?"videocam":"phone",isMissed?danger:muted),16,16);horizontalGap(sub,4);
+            String dir=outgoing?"In uscita":isMissed?"Persa":"In entrata";
+            layout(sub,label(dir+" · "+callLabel,12,isMissed?danger:muted,false),-2,-2);
+            layout(info,sub,-1,-2);
+            row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            layout(row,label(fmt.format(new java.util.Date(m.time)),11,muted,false),-2,-2);
+            final ChatStore.Contact target=ct;final boolean vid=isVideo;
+            row.setOnClickListener(v->{displayed=target;startCall(vid);});
+            layout(list,row,-1,-2);
+            if(ii<idx.length-1){View divider=new View(this);divider.setBackgroundColor(edge);layout(list,divider,-1,1);}
+        }
+    }
+    private void startCall(boolean video){
+        if(displayed==null||runtime.callManager!=null&&runtime.callManager.state!=CallManager.IDLE)return;
+        runtime.initCallManager();runtime.callManager.contactCode=displayed.code;runtime.callManager.startCall(video);
+        runtime.launchCallScreen(displayed.code,video,false);
+    }
     private final Runnable deferredChatRefresh=()->{if(resumed&&this.picker==null)refreshMessages();};
     private void scheduleChatRefresh(){timer.removeCallbacks(deferredChatRefresh);timer.postDelayed(deferredChatRefresh,65);}
     private void refreshMessages(){
@@ -880,7 +931,14 @@ public final class MainActivity extends Activity {
             if(m.revocation!=DeleteWire.NONE){
                 LinearLayout erased=row();layout(erased,new Glyph(this,"trash",muted),25,25);TextView notice=label(m.out?"Hai eliminato questo messaggio":"Messaggio eliminato",14,muted,false);notice.setTypeface(Typeface.DEFAULT,Typeface.ITALIC);layout(erased,notice,-2,-2);layout(card,erased,-2,-2);
                 if(m.out&&m.revocation!=DeleteWire.CONFIRMED){gap(card,4);layout(card,label(m.revocation==DeleteWire.UNSUPPORTED?"Destinatario da aggiornare · riprova":"Cancellazione in attesa di conferma",11,m.revocation==DeleteWire.UNSUPPORTED?danger:muted,false),-2,-2);}
-            }else if(m.attachment())renderAttachment(card,m);else{CardCodec special=CardCodec.parse(m.text);if(special!=null)renderCard(card,special);else{TextView text=label(m.text,16,ink,false);text.setMaxWidth(dp(Math.min(520,Math.max(125,(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density-48)*0.75f))));text.setTextIsSelectable(false);layout(card,text,-2,-2);}}
+            }else if(m.attachment())renderAttachment(card,m);else if(m.text.startsWith("CALL:")){
+                String[]cp=m.text.split(":",-1);String callLabel=cp.length>=6?cp[5]:(cp[1].equals("V")?"Videochiamata":"Chiamata");
+                boolean isVideo=cp.length>=2&&cp[1].equals("V");boolean isMissed=cp.length>=4&&cp[3].equals(String.valueOf(CallManager.END_MISSED));
+                LinearLayout callRow=row();callRow.setGravity(Gravity.CENTER_VERTICAL);
+                layout(callRow,new Glyph(this,isVideo?"videocam":"phone",isMissed?danger:accent),22,22);horizontalGap(callRow,8);
+                TextView callText=label(callLabel,14,isMissed?danger:ink,true);layout(callRow,callText,-2,-2);
+                layout(card,callRow,-2,-2);
+            }else{CardCodec special=CardCodec.parse(m.text);if(special!=null)renderCard(card,special);else{TextView text=label(m.text,16,ink,false);text.setMaxWidth(dp(Math.min(520,Math.max(125,(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density-48)*0.75f))));text.setTextIsSelectable(false);layout(card,text,-2,-2);}}
             if(!m.attachment()&&ChatRuntime.pendingSend(m)){
                 TextView queued=label("",11,muted,false);queued.setMaxWidth(dp(Math.min(320,Math.max(125,(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density-50)*.70f))));layout(card,queued,-2,-2);progressViews.put(m.id,queued);updateTransferProgress(m);
             }
