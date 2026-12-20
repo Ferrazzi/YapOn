@@ -21,7 +21,7 @@ import java.util.List;
 /** Only local MediaStore images. No upload, filesystem enumeration or persistent thumbnail cache. */
 final class GalleryAccess {
     static final int NONE=0, PARTIAL=1, FULL=2;
-    static final int RECENT_LIMIT=300, MAX_SELECTION=10;
+    static final int RECENT_LIMIT=500, MAX_SELECTION=30;
     private static final Uri IMAGES=MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
     private GalleryAccess(){}
 

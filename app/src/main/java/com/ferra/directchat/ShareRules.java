@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 
 /** Untrusted inbound Sharesheet data must not acquire internal attachment semantics. */
 final class ShareRules {
-    static final int MAX_FILES=20,MAX_TEXT=32768,FRAME_TEXT=4096;
+    static final int MAX_FILES=50,MAX_TEXT=65536,FRAME_TEXT=4096;
     static boolean allowedUri(String scheme,String authority,String own){
         return "content".equals(scheme)&&authority!=null&&!authority.isEmpty()&&authority.indexOf('@')<0
             &&!authority.equalsIgnoreCase(own)&&!authority.toLowerCase(Locale.ROOT).startsWith(own.toLowerCase(Locale.ROOT)+".");

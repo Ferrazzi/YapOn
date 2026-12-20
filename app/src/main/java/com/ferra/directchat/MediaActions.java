@@ -54,7 +54,7 @@ final class MediaActions {
         try{capture=new File(CaptureProvider.dir(a),UUID.randomUUID()+".mp4");if(!capture.createNewFile())throw new IOException();
             Uri uri=Uri.parse("content://"+a.getPackageName()+".capture/"+capture.getName());
             Intent i=new Intent(MediaStore.ACTION_VIDEO_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT,uri)
-                .putExtra(MediaStore.EXTRA_DURATION_LIMIT,60).putExtra(MediaStore.EXTRA_SIZE_LIMIT,(long)BlobStore.MAX)
+                .putExtra(MediaStore.EXTRA_SIZE_LIMIT,(long)BlobStore.MAX)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
             i.setClipData(ClipData.newRawUri("Video YapOn",uri));a.startActivityForResult(i,VIDEO_CAPTURE);
         }catch(Exception e){if(capture!=null){Uri uri=Uri.parse("content://"+a.getPackageName()+".capture/"+capture.getName());try{a.revokeUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}capture.delete();capture=null;}host.error("Videocamera non disponibile.");}
@@ -81,7 +81,7 @@ final class MediaActions {
             try{
             BlobStore.Meta meta;String kind=p;String filename=FileWire.safeName(n),type=FileWire.safeMime(mime);
             if(p.equals("PHOTO")||p.equals("OWN_AVATAR")){
-                boolean avatar=!p.equals("PHOTO");byte[] data=jpeg(source,avatar?256:2048,avatar?FileWire.AVATAR_LIMIT:FileWire.PHOTO_LIMIT);
+                boolean avatar=!p.equals("PHOTO");byte[] data=jpeg(source,avatar?256:4096,avatar?FileWire.AVATAR_LIMIT:FileWire.PHOTO_LIMIT);
                 try(InputStream in=new ByteArrayInputStream(data)){meta=targetStore.importStream(in,avatar?FileWire.AVATAR_LIMIT:FileWire.PHOTO_LIMIT,progress);}filename=avatar?"avatar.jpg":"foto.jpg";type="image/jpeg";
             }else try(InputStream in=source.open()){if(in==null)throw new IOException();meta=targetStore.importStream(in,LocationPacket.MIME.equals(type)?LocationPacket.MAX:FileWire.limit(kind),progress);}
             String finalName=filename,finalType=type;main.post(()->receiver.imported(t,p,finalName,finalType,meta));
@@ -162,9 +162,9 @@ final class MediaActions {
         if(a.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){a.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}startRecording();
     }
     private void startRecording(){try{
-        if(recorder!=null||recordTarget.isEmpty()||!foreground||a instanceof MainActivity&&!((MainActivity)a).canRecord(recordTarget))return;recording=File.createTempFile("dc-record-",".m4a",a.getCacheDir());recorder=new MediaRecorder();recorder.setAudioSource(MediaRecorder.AudioSource.MIC);recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);recorder.setAudioEncodingBitRate(96000);recorder.setMaxDuration(300000);recorder.setMaxFileSize(FileWire.AUDIO_LIMIT);recorder.setOutputFile(recording.getAbsolutePath());recorder.setOnInfoListener((r,w,e)->{if(r==recorder&&(w==MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED||w==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED))endRecording(false,true);});recorder.prepare();recorder.start();recordStarted=SystemClock.elapsedRealtime();host.recordingChanged(recordTarget,true);
+        if(recorder!=null||recordTarget.isEmpty()||!foreground||a instanceof MainActivity&&!((MainActivity)a).canRecord(recordTarget))return;recording=File.createTempFile("dc-record-",".m4a",a.getCacheDir());recorder=new MediaRecorder();recorder.setAudioSource(MediaRecorder.AudioSource.MIC);recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);recorder.setAudioEncodingBitRate(96000);recorder.setMaxDuration(900000);recorder.setMaxFileSize(FileWire.AUDIO_LIMIT);recorder.setOutputFile(recording.getAbsolutePath());recorder.setOnInfoListener((r,w,e)->{if(r==recorder&&(w==MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED||w==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED))endRecording(false,true);});recorder.prepare();recorder.start();recordStarted=SystemClock.elapsedRealtime();host.recordingChanged(recordTarget,true);
         if(a instanceof MainActivity){((MainActivity)a).recordingUiChanged(recordTarget,true,recordStarted);return;}
-        recordDialog=builder().setTitle("Messaggio vocale").setMessage("Registrazione in corso… massimo 5 minuti").setPositiveButton("Invia",(d,w)->finishRecord(true)).setNegativeButton("Annulla",(d,w)->finishRecord(false)).setOnCancelListener(d->finishRecord(false)).show();
+        recordDialog=builder().setTitle("Messaggio vocale").setMessage("Registrazione in corso… massimo 15 minuti").setPositiveButton("Invia",(d,w)->finishRecord(true)).setNegativeButton("Annulla",(d,w)->finishRecord(false)).setOnCancelListener(d->finishRecord(false)).show();
     }catch(Exception e){if(recorder!=null)finishRecord(false);else{if(recording!=null)recording.delete();recording=null;recordTarget="";}host.error("Registrazione non disponibile.");}}
     void finishRecord(boolean send){endRecording(send,false);}
     private void endRecording(boolean send,boolean limit){MediaRecorder r=recorder;recorder=null;if(r==null)return;String destination=recordTarget;recordTarget="";recordStarted=0;host.recordingChanged(destination,false);

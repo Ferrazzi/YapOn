@@ -3,7 +3,7 @@ import java.util.*;
 import java.nio.charset.StandardCharsets;
 /** Strict wire grammar. All F frames are direct-only. */
 final class FileWire {
-    static final int MAX_FRAME=11600,AVATAR_LIMIT=256*1024,PHOTO_LIMIT=24*1024*1024,AUDIO_LIMIT=32*1024*1024;
+    static final int MAX_FRAME=11600,AVATAR_LIMIT=256*1024,PHOTO_LIMIT=BlobStore.MAX,AUDIO_LIMIT=BlobStore.MAX;
     final String op,id,kind,name,mime,hash,group;final long size;final int index;final byte[] data;
     private FileWire(String op,String id,String kind,String name,String mime,String hash,long size,int index,byte[] data){this(op,id,kind,name,mime,hash,size,index,data,"");}
     private FileWire(String op,String id,String kind,String name,String mime,String hash,long size,int index,byte[] data,String group){this.group=group;this.op=op;this.id=id;this.kind=kind;this.name=name;this.mime=mime;this.hash=hash;this.size=size;this.index=index;this.data=data;}

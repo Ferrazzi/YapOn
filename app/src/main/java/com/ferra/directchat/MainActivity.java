@@ -888,22 +888,47 @@ public final class MainActivity extends Activity {
         composer=dynamicComposer.editor;layout(root,dynamicComposer,-1,-2);
         if(media.isRecording()&&media.recordingTarget().equals(typingContact.code))dynamicComposer.recording(true,media.recordingSince());
     }
-    private void contactDetails(ChatStore.Contact c){if(c==null)return;if(c.isGroup()){groupDetails(c);return;}LinearLayout panel=column();panel.setPadding(dp(18),dp(6),dp(18),dp(8));panel.setGravity(Gravity.CENTER_HORIZONTAL);View avatar=contactAvatar(c,30);layout(panel,avatar,80,80);gap(panel,8);layout(panel,centered(c.name,22,ink,true),-1,-2);gap(panel,6);layout(panel,centered(Alias.shortCode(c.code),13,muted,false),-1,-2);gap(panel,10);
-        ScrollView detailsScroll=new ScrollView(this);detailsScroll.addView(panel);AlertDialog dialog=dialogBuilder().setTitle("Informazioni contatto").setView(detailsScroll).setNegativeButton("Chiudi",null).create();
-        if(!c.groupOnly&&"-".equals(c.inviteCap)){
-            settingRow(panel,"phone","Chiamata vocale","Avvia chiamata audio",()->{dialog.dismiss();displayed=c;startCall(false);});line(panel);
-            settingRow(panel,"videocam","Videochiamata","Avvia videochiamata",()->{dialog.dismiss();displayed=c;startCall(true);});line(panel);
+    private void contactDetails(ChatStore.Contact c){if(c==null)return;if(c.isGroup()){groupDetails(c);return;}
+        Dialog dialog=new Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen);dialog.setCancelable(true);
+        LinearLayout root=column();root.setBackgroundColor(bg);
+        LinearLayout header=column();header.setBackgroundColor(headerColor);header.setGravity(Gravity.CENTER_HORIZONTAL);header.setPadding(dp(16),dp(12),dp(16),dp(20));
+        LinearLayout topBar=row();topBar.setGravity(Gravity.CENTER_VERTICAL);
+        Glyph back=new Glyph(this,"back",Color.WHITE);back.setOnClickListener(v->dialog.dismiss());layout(topBar,back,32,32);topBar.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
+        layout(header,topBar,-1,-2);gap(header,12);
+        View av=contactAvatar(c,36);layout(header,av,120,120);gap(header,12);
+        TextView nameV=centered(c.name,22,Color.WHITE,true);layout(header,nameV,-1,-2);gap(header,4);
+        TextView codeV=centered(Alias.shortCode(c.code),13,0xBBFFFFFF,false);layout(header,codeV,-1,-2);gap(header,16);
+        boolean canCall=!c.groupOnly&&"-".equals(c.inviteCap);
+        if(canCall){
+            LinearLayout actions=row();actions.setGravity(Gravity.CENTER);
+            actions.addView(detailActionBtn("phone","Chiama",()->{dialog.dismiss();displayed=c;startCall(false);}));horizontalGap(actions,24);
+            actions.addView(detailActionBtn("videocam","Video",()->{dialog.dismiss();displayed=c;startCall(true);}));horizontalGap(actions,24);
+            actions.addView(detailActionBtn("search","Cerca",()->{dialog.dismiss();if(displayed==c&&composer!=null)composer.requestFocus();}));
+            layout(header,actions,-1,-2);
         }
-        settingRow(panel,"shield","Verifica identità","Confronta la chiave completa",()->{dialog.dismiss();showIdentity(c);});line(panel);
+        root.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        ScrollView scroll=new ScrollView(this);LinearLayout body=column();body.setPadding(dp(16),dp(8),dp(16),dp(16));scroll.addView(body);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        gap(body,8);
+        int photoCount=0,videoCount=0,docCount=0,linkCount=0;
+        for(ChatStore.Message m:c.messages){if(m.revocation!=DeleteWire.NONE)continue;if(m.attachment()){if("PHOTO".equals(m.kind)&&m.mime.startsWith("image/"))photoCount++;else if("PHOTO".equals(m.kind)&&m.mime.startsWith("video/"))videoCount++;else if("FILE".equals(m.kind)||"AUDIO".equals(m.kind))docCount++;}else if(!m.text.startsWith("CALL:")&&CardCodec.parse(m.text)==null){java.util.regex.Matcher mt=java.util.regex.Pattern.compile("https?://[^\\s]+").matcher(m.text);while(mt.find())linkCount++;}}
+        int totalMedia=photoCount+videoCount+docCount+linkCount;
+        settingRow(body,"image","File multimediali, link e documenti",totalMedia+" elementi",()->{dialog.dismiss();showChatMedia(c);});line(body);
+        settingRow(body,"chat","Suono notifiche",c.notificationSound.isEmpty()||"default".equals(c.notificationSound)?"Predefinito app":ringtoneName(c.notificationSound),()->{dialog.dismiss();ringtoneContact=c;pickContactNotificationSound(c);});line(body);
+        settingRow(body,"shield","Verifica identità","Confronta la chiave completa",()->{dialog.dismiss();showIdentity(c);});line(body);
         if(runtime.directIntroPeer(c)){
-            settingRow(panel,"person_add","Presenta un contatto","Scegli chi fargli conoscere",()->{dialog.dismiss();presentTo(c);});line(panel);
-            settingRow(panel,"contacts","Chiedi un contatto","Chiedi una presentazione",()->{dialog.dismiss();confirmAskIntro(c);});line(panel);
+            settingRow(body,"person_add","Presenta un contatto","Scegli chi fargli conoscere",()->{dialog.dismiss();presentTo(c);});line(body);
+            settingRow(body,"contacts","Chiedi un contatto","Chiedi una presentazione",()->{dialog.dismiss();confirmAskIntro(c);});line(body);
         }
-        String contactSoundLabel=c.notificationSound.isEmpty()||"default".equals(c.notificationSound)?"Predefinito app":ringtoneName(c.notificationSound);
-        settingRow(panel,"chat","Suono notifiche",contactSoundLabel,()->{dialog.dismiss();ringtoneContact=c;pickContactNotificationSound(c);});line(panel);
-        settingRow(panel,"image","Contenuti condivisi","Foto, video, documenti, link",()->{dialog.dismiss();showChatMedia(c);});line(panel);
-        settingRow(panel,"trash","Cancella chat","Elimina cronologia locale",()->{dialog.dismiss();deleteChat(c,false);},danger);line(panel);
-        settingRow(panel,"profile","Elimina contatto","Rimuovi dalla rubrica YapOn",()->{dialog.dismiss();deleteChat(c,true);},danger);dialog.show();
+        gap(body,16);
+        settingRow(body,"trash","Cancella chat","Elimina cronologia locale",()->{dialog.dismiss();deleteChat(c,false);},danger);line(body);
+        settingRow(body,"profile","Elimina contatto","Rimuovi dalla rubrica YapOn",()->{dialog.dismiss();deleteChat(c,true);},danger);
+        dialog.setContentView(root);dialog.show();
+    }
+    private LinearLayout detailActionBtn(String icon,String lbl,Runnable run){
+        LinearLayout col=column();col.setGravity(Gravity.CENTER_HORIZONTAL);col.setOnClickListener(v->run.run());
+        Glyph g=new Glyph(this,icon,accent);g.setBackground(shape(0x33FFFFFF,30));g.setPadding(dp(14),dp(14),dp(14),dp(14));layout(col,g,48,48);
+        gap(col,4);layout(col,centered(lbl,12,Color.WHITE,false),-2,-2);return col;
     }
     private void showChatMedia(ChatStore.Contact c){
         ArrayList<ChatStore.Message> photos=new ArrayList<>(),videos=new ArrayList<>(),docs=new ArrayList<>();
@@ -919,46 +944,82 @@ public final class MainActivity extends Activity {
                 while(matcher.find())links.add(matcher.group());
             }
         }
-        LinearLayout panel=column();panel.setPadding(dp(16),dp(8),dp(16),dp(8));
-        String[] tabs={"Foto ("+photos.size()+")","Video ("+videos.size()+")","Documenti ("+docs.size()+")","Link ("+links.size()+")"};
+        Dialog dialog=new Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen);dialog.setCancelable(true);
+        LinearLayout root=column();root.setBackgroundColor(bg);
+        LinearLayout topBar=row();topBar.setBackgroundColor(headerColor);topBar.setPadding(dp(12),dp(10),dp(12),dp(10));topBar.setGravity(Gravity.CENTER_VERTICAL);
+        Glyph back=new Glyph(this,"back",Color.WHITE);back.setOnClickListener(v->dialog.dismiss());layout(topBar,back,32,32);horizontalGap(topBar,12);
+        layout(topBar,label("Tutti i media",20,Color.WHITE,true),-2,-2);
+        layout(root,topBar,-1,-2);
+        String[] tabs={"Foto","Video","Doc","Link"};
         int[] selectedTab={0};
-        LinearLayout tabRow=row();LinearLayout content=column();content.setPadding(0,dp(8),0,0);
+        LinearLayout tabRow=row();tabRow.setBackgroundColor(headerColor);tabRow.setPadding(dp(8),0,dp(8),dp(8));
+        LinearLayout content=column();content.setPadding(dp(2),dp(4),dp(2),dp(8));
+        ScrollView scroll=new ScrollView(this);scroll.addView(content);
+        int thumbSize=(getResources().getDisplayMetrics().widthPixels-dp(8))/4;
+        java.text.SimpleDateFormat monthFmt=new java.text.SimpleDateFormat("MMMM yyyy",Locale.ITALIAN);
         Runnable[] refresh={null};
         refresh=new Runnable[]{()->{
             content.removeAllViews();
-            for(int i=0;i<tabRow.getChildCount();i++){TextView tv=(TextView)tabRow.getChildAt(i);tv.setTextColor(i==selectedTab[0]?accentText:ink);tv.setBackground(shape(i==selectedTab[0]?accent:edge,8));}
+            for(int i=0;i<tabRow.getChildCount();i++){View tv=tabRow.getChildAt(i);if(tv instanceof TextView){((TextView)tv).setTextColor(i==selectedTab[0]?Color.WHITE:0xBBFFFFFF);tv.setBackground(i==selectedTab[0]?shape(accent,20):null);}}
             if(selectedTab[0]==0){
-                if(photos.isEmpty())layout(content,centered("Nessuna foto",14,muted,false),-1,-2);
-                else for(int i=photos.size()-1;i>=Math.max(0,photos.size()-50);i--){ChatStore.Message m=photos.get(i);TextView row=label((m.out?"Inviata":"Ricevuta")+" · "+m.name,14,ink,false);row.setPadding(dp(4),dp(6),dp(4),dp(6));layout(content,row,-1,-2);}
+                if(photos.isEmpty()){gap(content,40);layout(content,centered("Nessuna foto",15,muted,false),-1,-2);return;}
+                String lastMonth="";LinearLayout gridRow=null;int col=0;
+                for(int i=photos.size()-1;i>=Math.max(0,photos.size()-200);i--){
+                    ChatStore.Message m=photos.get(i);String month=monthFmt.format(new java.util.Date(m.time)).toUpperCase(Locale.ITALIAN);
+                    if(!month.equals(lastMonth)){lastMonth=month;layout(content,mediaMonthLabel(month),-1,-2);gridRow=null;col=0;}
+                    if(col%4==0){gridRow=row();gridRow.setPadding(dp(1),0,dp(1),0);layout(content,gridRow,-1,-2);col=0;}
+                    FrameLayout cell=new FrameLayout(this);cell.setBackgroundColor(edge);
+                    ImageView img=new ImageView(this);img.setScaleType(ImageView.ScaleType.CENTER_CROP);img.setBackgroundColor(secondary);cell.addView(img,new FrameLayout.LayoutParams(-1,-1));
+                    loadThumb(m.meta(),m.size>FileWire.AVATAR_LIMIT?FileWire.AVATAR_LIMIT*4:(int)m.size,thumbSize,img);
+                    final ChatStore.Message fm=m;cell.setOnClickListener(v->openAttachment(fm));
+                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(thumbSize,thumbSize);lp.setMargins(dp(1),dp(1),dp(1),dp(1));gridRow.addView(cell,lp);col++;
+                }
             }else if(selectedTab[0]==1){
-                if(videos.isEmpty())layout(content,centered("Nessun video",14,muted,false),-1,-2);
-                else for(int i=videos.size()-1;i>=Math.max(0,videos.size()-50);i--){ChatStore.Message m=videos.get(i);TextView row=label((m.out?"Inviato":"Ricevuto")+" · "+m.name,14,ink,false);row.setPadding(dp(4),dp(6),dp(4),dp(6));layout(content,row,-1,-2);}
+                if(videos.isEmpty()){gap(content,40);layout(content,centered("Nessun video",15,muted,false),-1,-2);return;}
+                String lastMonth="";LinearLayout gridRow=null;int col=0;
+                for(int i=videos.size()-1;i>=Math.max(0,videos.size()-200);i--){
+                    ChatStore.Message m=videos.get(i);String month=monthFmt.format(new java.util.Date(m.time)).toUpperCase(Locale.ITALIAN);
+                    if(!month.equals(lastMonth)){lastMonth=month;layout(content,mediaMonthLabel(month),-1,-2);gridRow=null;col=0;}
+                    if(col%4==0){gridRow=row();gridRow.setPadding(dp(1),0,dp(1),0);layout(content,gridRow,-1,-2);col=0;}
+                    FrameLayout cell=new FrameLayout(this);cell.setBackgroundColor(secondary);
+                    Glyph play=new Glyph(this,"play",Color.WHITE);play.setBackground(shape(0x88000000,20));
+                    FrameLayout.LayoutParams center=new FrameLayout.LayoutParams(dp(32),dp(32),Gravity.CENTER);cell.addView(play,center);
+                    final ChatStore.Message fm=m;cell.setOnClickListener(v->openAttachment(fm));
+                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(thumbSize,thumbSize);lp.setMargins(dp(1),dp(1),dp(1),dp(1));gridRow.addView(cell,lp);col++;
+                }
             }else if(selectedTab[0]==2){
-                if(docs.isEmpty())layout(content,centered("Nessun documento",14,muted,false),-1,-2);
-                else for(int i=docs.size()-1;i>=Math.max(0,docs.size()-50);i--){ChatStore.Message m=docs.get(i);String desc="AUDIO".equals(m.kind)?"Audio":"File";TextView row=label((m.out?"Inviato":"Ricevuto")+" · "+desc+" · "+m.name,14,ink,false);row.setPadding(dp(4),dp(6),dp(4),dp(6));layout(content,row,-1,-2);}
+                if(docs.isEmpty()){gap(content,40);layout(content,centered("Nessun documento",15,muted,false),-1,-2);return;}
+                for(int i=docs.size()-1;i>=Math.max(0,docs.size()-100);i--){
+                    ChatStore.Message m=docs.get(i);LinearLayout r=row();r.setPadding(dp(12),dp(10),dp(12),dp(10));r.setGravity(Gravity.CENTER_VERTICAL);
+                    Glyph icon=new Glyph(this,"AUDIO".equals(m.kind)?"mic":"file",accent);layout(r,icon,36,36);horizontalGap(r,12);
+                    LinearLayout info=column();layout(info,label(m.name,15,ink,false),-1,-2);layout(info,label(sizeText(m.size)+" · "+new java.text.SimpleDateFormat("dd/MM/yy",Locale.ITALIAN).format(new java.util.Date(m.time)),12,muted,false),-1,-2);
+                    r.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+                    final ChatStore.Message fm=m;r.setOnClickListener(v->openAttachment(fm));layout(content,r,-1,-2);line(content);
+                }
             }else{
-                if(links.isEmpty())layout(content,centered("Nessun link",14,muted,false),-1,-2);
-                else for(int i=links.size()-1;i>=Math.max(0,links.size()-50);i--){String link=links.get(i);TextView row=label(link,14,accent,false);row.setPadding(dp(4),dp(6),dp(4),dp(6));row.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(link)));}catch(Exception e){showError("Non è possibile aprire il link.");}});layout(content,row,-1,-2);}
+                if(links.isEmpty()){gap(content,40);layout(content,centered("Nessun link",15,muted,false),-1,-2);return;}
+                for(int i=links.size()-1;i>=Math.max(0,links.size()-100);i--){
+                    String link=links.get(i);LinearLayout r=row();r.setPadding(dp(12),dp(10),dp(12),dp(10));r.setGravity(Gravity.CENTER_VERTICAL);
+                    Glyph icon=new Glyph(this,"link",accent);layout(r,icon,36,36);horizontalGap(r,12);
+                    TextView tv=label(link,14,accent,false);tv.setMaxLines(2);tv.setEllipsize(android.text.TextUtils.TruncateAt.END);r.addView(tv,new LinearLayout.LayoutParams(0,-2,1));
+                    r.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(link)));}catch(Exception e){showError("Non è possibile aprire il link.");}});
+                    layout(content,r,-1,-2);line(content);
+                }
             }
         }};
         for(int i=0;i<tabs.length;i++){final int idx=i;final Runnable r=refresh[0];
-            TextView tv=label(tabs[i],12,i==0?accentText:ink,true);tv.setGravity(Gravity.CENTER);tv.setPadding(dp(6),dp(6),dp(6),dp(6));tv.setBackground(shape(i==0?accent:edge,8));
+            TextView tv=label(tabs[i],14,i==0?Color.WHITE:0xBBFFFFFF,true);tv.setGravity(Gravity.CENTER);tv.setPadding(dp(12),dp(8),dp(12),dp(8));
+            if(i==0)tv.setBackground(shape(accent,20));
             tv.setOnClickListener(v->{selectedTab[0]=idx;r.run();});
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);tabRow.addView(tv,lp);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);tabRow.addView(tv,lp);
         }
-        layout(panel,tabRow,-1,-2);layout(panel,content,-1,-2);refresh[0].run();
-        if(c.isGroup()&&c.group!=null){
-            gap(panel,16);layout(panel,label("Partecipanti ("+c.group.members.size()+")",14,accent,true),-1,-2);gap(panel,6);
-            for(GroupWire.Member member:c.group.members.values()){
-                String memberName=runtime.groupPerson(c,member.code);
-                LinearLayout mr=row();mr.setGravity(Gravity.CENTER_VERTICAL);mr.setPadding(dp(4),dp(4),dp(4),dp(4));
-                View av=contactAvatarForName(memberName,12);layout(mr,av,36,36);horizontalGap(mr,8);
-                layout(mr,label(memberName+(member.code.equals(c.group.owner)?" (admin)":""),14,ink,false),-2,-2);layout(panel,mr,-1,-2);
-            }
-        }
-        ScrollView scroll=new ScrollView(this);scroll.addView(panel);
-        dialogBuilder().setTitle("Contenuti condivisi").setView(scroll).setNegativeButton("Chiudi",null).show();
+        layout(root,tabRow,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));refresh[0].run();
+        dialog.setContentView(root);dialog.show();
     }
+    private TextView mediaMonthLabel(String month){
+        TextView v=label(month,13,muted,true);v.setPadding(dp(10),dp(12),dp(10),dp(4));return v;
+    }
+    private void openAttachment(ChatStore.Message m){try{media.open(m.meta(),m.name,m.mime);}catch(Exception e){showError("Allegato non disponibile.");}}
 
     private void renderCallsScreen(){
         LinearLayout h=row();h.setBackgroundColor(headerColor);h.setPadding(dp(13),0,dp(3),0);
@@ -1351,16 +1412,93 @@ public final class MainActivity extends Activity {
     }
     private void groupDetails(ChatStore.Contact g){
         if(!g.isGroup())return;
+        Dialog dialog=new Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen);dialog.setCancelable(true);
+        LinearLayout root=column();root.setBackgroundColor(bg);
+        LinearLayout header=column();header.setBackgroundColor(headerColor);header.setGravity(Gravity.CENTER_HORIZONTAL);header.setPadding(dp(16),dp(12),dp(16),dp(20));
+        LinearLayout topBar=row();topBar.setGravity(Gravity.CENTER_VERTICAL);
+        Glyph back=new Glyph(this,"back",Color.WHITE);back.setOnClickListener(v->dialog.dismiss());layout(topBar,back,32,32);topBar.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
+        layout(header,topBar,-1,-2);gap(header,12);
+        View av=contactAvatar(g,36);layout(header,av,120,120);gap(header,12);
+        layout(header,centered(g.name,22,Color.WHITE,true),-1,-2);gap(header,4);
+        layout(header,centered("Gruppo · "+g.group.members.size()+" membri",13,0xBBFFFFFF,false),-1,-2);gap(header,16);
+        LinearLayout actions=row();actions.setGravity(Gravity.CENTER);
+        actions.addView(detailActionBtn("search","Cerca",()->{dialog.dismiss();if(displayed==g&&composer!=null)composer.requestFocus();}));
+        layout(header,actions,-1,-2);
+        root.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        String[] tabNames={"Membri","File multimediali","Impostazioni"};
+        int[] selectedTab={0};
+        LinearLayout tabRow=row();tabRow.setBackgroundColor(surface);tabRow.setPadding(0,0,0,0);
+        ScrollView scroll=new ScrollView(this);LinearLayout content=column();content.setPadding(dp(16),dp(8),dp(16),dp(16));scroll.addView(content);
         ArrayList<GroupWire.Member> members=new ArrayList<>(g.group.members.values());
-        String[] rows=new String[members.size()];
-        for(int i=0;i<members.size();i++){GroupWire.Member member=members.get(i);String n=member.code.equals(me.code)?"Tu":runtime.groupPerson(g,member.code);String state=member.code.equals(me.code)?"Partecipante":runtime.groupMemberStatus(g,member.code);if(member.code.equals(g.group.owner))state+=" · Creatore";rows[i]=n+" · "+state;}
-        dialogBuilder().setTitle(g.name+" · "+members.size()+" membri").setItems(rows,(d,w)->{
-            GroupWire.Member member=members.get(w);if(member.code.equals(me.code))return;
-            ChatStore.Contact c=store.find(member.code);
-            if(c!=null&&!c.groupOnly){contactDetails(c);return;}
-            if(g.groupState!=GroupWire.ACTIVE||g.memberState(member.code)!=GroupWire.ACTIVE){showError("Il partecipante non ha ancora accettato o ha lasciato il gruppo.");return;}
-            dialogBuilder().setTitle(runtime.groupPerson(g,member.code)).setMessage("Questa persona appartiene al gruppo ma non alla tua rubrica privata. Puoi inviare una richiesta: il contatto sarà aggiunto solo dopo il suo consenso e la tua conferma.").setPositiveButton("Richiedi contatto",(x,y)->{if(runtime.requestGroupContact(g,member.code))showError("Richiesta in coda.");}).setNegativeButton("Annulla",null).show();
-        }).setPositiveButton("Chiudi",null).show();
+        Runnable[] refresh={null};
+        refresh=new Runnable[]{()->{
+            content.removeAllViews();
+            for(int i=0;i<tabRow.getChildCount();i++){
+                View tv=tabRow.getChildAt(i);if(tv instanceof TextView){
+                    boolean sel=i==selectedTab[0];((TextView)tv).setTextColor(sel?accent:muted);
+                    tv.setBackground(null);
+                }
+                View bar=tabRow.findViewWithTag("bar_"+i);if(bar!=null)bar.setBackgroundColor(i==selectedTab[0]?accent:Color.TRANSPARENT);
+            }
+            if(selectedTab[0]==0){
+                layout(content,label(members.size()+" membri",14,accent,true),-1,-2);gap(content,8);
+                for(GroupWire.Member member:members){
+                    String memberName=member.code.equals(me.code)?"Tu":runtime.groupPerson(g,member.code);
+                    LinearLayout mr=row();mr.setPadding(dp(4),dp(8),dp(4),dp(8));mr.setGravity(Gravity.CENTER_VERTICAL);
+                    ChatStore.Contact mc=store.find(member.code);
+                    View mav=mc!=null&&!mc.avatar.isEmpty()?contactAvatar(mc,12):contactAvatarForName(memberName,12);
+                    layout(mr,mav,44,44);horizontalGap(mr,12);
+                    LinearLayout info=column();
+                    layout(info,label(memberName,16,ink,true),-1,-2);
+                    if(member.code.equals(g.group.owner))layout(info,label("Amministratore del gruppo",12,accent,false),-1,-2);
+                    else{String desc=member.code.equals(me.code)?"Aggiungi descrizione membro":runtime.groupMemberStatus(g,member.code);layout(info,label(desc,12,member.code.equals(me.code)?accent:muted,false),-1,-2);}
+                    mr.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+                    if(!member.code.equals(me.code))mr.setOnClickListener(v->{
+                        ChatStore.Contact cc=store.find(member.code);
+                        if(cc!=null&&!cc.groupOnly){dialog.dismiss();contactDetails(cc);return;}
+                        if(g.groupState!=GroupWire.ACTIVE||g.memberState(member.code)!=GroupWire.ACTIVE){showError("Il partecipante non ha ancora accettato o ha lasciato il gruppo.");return;}
+                        dialogBuilder().setTitle(runtime.groupPerson(g,member.code)).setMessage("Questa persona appartiene al gruppo ma non alla tua rubrica privata. Puoi inviare una richiesta: il contatto sarà aggiunto solo dopo il suo consenso e la tua conferma.").setPositiveButton("Richiedi contatto",(x,y)->{if(runtime.requestGroupContact(g,member.code))showError("Richiesta in coda.");}).setNegativeButton("Annulla",null).show();
+                    });
+                    layout(content,mr,-1,-2);
+                }
+            }else if(selectedTab[0]==1){
+                int photoCount=0,videoCount=0,docCount=0;
+                ArrayList<ChatStore.Message> photos=new ArrayList<>();
+                for(ChatStore.Message m:g.messages){if(m.revocation!=DeleteWire.NONE)continue;if(m.attachment()){if("PHOTO".equals(m.kind)&&m.mime.startsWith("image/"))photos.add(m);}}
+                if(photos.isEmpty()){gap(content,40);layout(content,centered("Nessun contenuto",15,muted,false),-1,-2);}
+                else{
+                    int thumbSize=(getResources().getDisplayMetrics().widthPixels-dp(40))/4;
+                    java.text.SimpleDateFormat monthFmt=new java.text.SimpleDateFormat("MMMM yyyy",Locale.ITALIAN);
+                    TextView seeAll=label(photos.size()+" >",14,accent,true);seeAll.setGravity(Gravity.RIGHT);seeAll.setOnClickListener(v->{dialog.dismiss();showChatMedia(g);});layout(content,seeAll,-1,-2);gap(content,4);
+                    LinearLayout gridRow=null;int col=0;
+                    for(int i=photos.size()-1;i>=Math.max(0,photos.size()-8);i--){
+                        ChatStore.Message m=photos.get(i);
+                        if(col%4==0){gridRow=row();layout(content,gridRow,-1,-2);col=0;}
+                        FrameLayout cell=new FrameLayout(this);cell.setBackgroundColor(secondary);
+                        ImageView img=new ImageView(this);img.setScaleType(ImageView.ScaleType.CENTER_CROP);cell.addView(img,new FrameLayout.LayoutParams(-1,-1));
+                        loadThumb(m.meta(),m.size>FileWire.AVATAR_LIMIT?FileWire.AVATAR_LIMIT*4:(int)m.size,thumbSize,img);
+                        final ChatStore.Message fm=m;cell.setOnClickListener(v->openAttachment(fm));
+                        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(thumbSize,thumbSize);lp.setMargins(dp(1),dp(1),dp(1),dp(1));gridRow.addView(cell,lp);col++;
+                    }
+                }
+            }else{
+                String contactSoundLabel=g.notificationSound.isEmpty()||"default".equals(g.notificationSound)?"Predefinito app":ringtoneName(g.notificationSound);
+                settingRow(content,"chat","Suono notifiche",contactSoundLabel,()->{dialog.dismiss();ringtoneContact=g;pickContactNotificationSound(g);});line(content);
+                settingRow(content,"shield","Verifica identità","Confronta la chiave del gruppo",()->{dialog.dismiss();showIdentity(g);});line(content);
+                gap(content,16);
+                settingRow(content,"trash","Cancella chat","Elimina cronologia locale",()->{dialog.dismiss();deleteChat(g,false);},danger);line(content);
+                if(g.groupState==GroupWire.ACTIVE)settingRow(content,"exit","Abbandona gruppo","Esci dal gruppo",()->{dialog.dismiss();leaveGroup(g);},danger);
+            }
+        }};
+        for(int i=0;i<tabNames.length;i++){final int idx=i;final Runnable r=refresh[0];
+            LinearLayout tabCol=column();tabCol.setGravity(Gravity.CENTER_HORIZONTAL);
+            TextView tv=label(tabNames[i],14,i==0?accent:muted,true);tv.setGravity(Gravity.CENTER);tv.setPadding(dp(8),dp(12),dp(8),dp(8));tabCol.addView(tv,new LinearLayout.LayoutParams(-1,-2));
+            View bar=new View(this);bar.setTag("bar_"+i);bar.setBackgroundColor(i==0?accent:Color.TRANSPARENT);tabCol.addView(bar,new LinearLayout.LayoutParams(-1,dp(3)));
+            tabCol.setOnClickListener(v->{selectedTab[0]=idx;r.run();});
+            tabRow.addView(tabCol,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        layout(root,tabRow,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));refresh[0].run();
+        dialog.setContentView(root);dialog.show();
     }
     private void groupInvitation(ChatStore.Contact g){
         LinearLayout panel=column();panel.setPadding(dp(18),dp(8),dp(18),dp(8));
