@@ -17,5 +17,6 @@ keystore.properties
 *.iml
 .DS_Store
 captures/
+output/
 .externalNativeBuild/
 .cxx/
