@@ -198,11 +198,21 @@ public final class CallActivity extends Activity {
     void onRemoteStream(MediaStream stream){
         runOnUiThread(()->{
             if(stream.videoTracks.size()>0){
-                remoteView.setVisibility(View.VISIBLE);
-                stream.videoTracks.get(0).addSink(remoteView);
-                if(avatarView!=null)avatarView.setVisibility(View.GONE);
+                showRemoteVideo(stream.videoTracks.get(0));
             }
         });
+    }
+
+    void onRemoteVideo(VideoTrack track){
+        runOnUiThread(()->showRemoteVideo(track));
+    }
+
+    private void showRemoteVideo(VideoTrack track){
+        if(remoteView==null)return;
+        try{if(!remoteInited&&cm!=null){remoteView.init(cm.egl().getEglBaseContext(),null);remoteView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);remoteInited=true;}}catch(Exception ignored){}
+        remoteView.setVisibility(View.VISIBLE);
+        track.addSink(remoteView);
+        if(avatarView!=null)avatarView.setVisibility(View.GONE);
     }
 
     private final Runnable timerTick=new Runnable(){public void run(){

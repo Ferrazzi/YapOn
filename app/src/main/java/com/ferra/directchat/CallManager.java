@@ -8,7 +8,7 @@ import java.util.*;
 import java.io.*;
 import java.util.zip.*;
 final class CallManager {
-    interface Callback{void onCallState(int state);void onRemoteStream(MediaStream stream);void onSignal(String data);void onCallEnded(String contactCode,boolean video,int endReason,long durationMs);}
+    interface Callback{void onCallState(int state);void onRemoteStream(MediaStream stream);void onRemoteVideo(VideoTrack track);void onSignal(String data);void onCallEnded(String contactCode,boolean video,int endReason,long durationMs);}
     static final int END_NORMAL=0,END_MISSED=1,END_BUSY=2,END_FAILED=3,END_DECLINED=4;
     static final int IDLE=0,RINGING_OUT=1,RINGING_IN=2,ACTIVE=3,ENDED=4;
     private static boolean factoryReady;
@@ -113,6 +113,10 @@ final class CallManager {
             public void onIceCandidate(IceCandidate ice){handler.post(()->callback.onSignal("CSIG:ICE:"+ice.sdpMLineIndex+":"+ice.sdpMid+":"+ice.sdp));}
             public void onIceCandidatesRemoved(IceCandidate[]c){}
             public void onAddStream(MediaStream stream){handler.post(()->callback.onRemoteStream(stream));}
+            public void onTrack(RtpTransceiver transceiver){
+                MediaStreamTrack track=transceiver.getReceiver().track();
+                if(track instanceof VideoTrack){VideoTrack vt=(VideoTrack)track;handler.post(()->callback.onRemoteVideo(vt));}
+            }
             public void onRemoveStream(MediaStream s){}
             public void onDataChannel(DataChannel c){}
             public void onRenegotiationNeeded(){}

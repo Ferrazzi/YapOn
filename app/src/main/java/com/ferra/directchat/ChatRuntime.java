@@ -123,6 +123,7 @@ final class ChatRuntime implements MediaActions.Host {
                 if(activeCallActivity!=null)activeCallActivity.updateUI();
             }
             public void onRemoteStream(org.webrtc.MediaStream stream){changedState();if(activeCallActivity!=null)activeCallActivity.onRemoteStream(stream);}
+            public void onRemoteVideo(org.webrtc.VideoTrack track){if(activeCallActivity!=null)activeCallActivity.onRemoteVideo(track);}
             public void onSignal(String data){sendCallSignal(callManager.contactCode,data);}
             public void onCallEnded(String contactCode,boolean video,int endReason,long durationMs){
                 if(contactCode.isEmpty())return;
