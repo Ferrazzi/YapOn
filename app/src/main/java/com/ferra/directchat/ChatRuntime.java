@@ -1535,7 +1535,7 @@ final class ChatRuntime implements MediaActions.Host {
         public void finished(String id,boolean ok){
             transferProgress.remove(id);lastUseful=SystemClock.elapsedRealtime();
             if(id.equals(groupTransferId)){ChatStore.Contact g=store.find(groupTransfer);groupTransfer=groupTransferId="";ChatStore.Message m=groupMessage(g,id);if(m!=null){groupDelivered(g,m,contact.code,ok);if(!reading(g)&&(m.delivered||m.declined))transferNotice(g.code,m.delivered);}return;}
-            if(id.equals(avatarJob)){String old=contact.avatarSent;contact.avatarSent=avatarJobHash;if(!persist())contact.avatarSent=old;avatarJob=avatarJobHash="";return;}
+            if(id.equals(avatarJob)){if(ok){String old=contact.avatarSent;contact.avatarSent=avatarJobHash;if(!persist())contact.avatarSent=old;}avatarJob=avatarJobHash="";return;}
             for(ChatStore.Message m:contact.messages)if(m.out&&m.attachment()&&m.id.equals(id)){m.delivered=ok;if(ok)m.sent=true;m.declined=!ok;if(!persist()){m.delivered=false;m.declined=false;}else if(!reading(contact))transferNotice(contact.code,ok);break;}changed(contact,false);
         }
         long lastUiProgress;
