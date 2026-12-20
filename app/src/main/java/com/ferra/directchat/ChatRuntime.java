@@ -1382,7 +1382,7 @@ final class ChatRuntime implements MediaActions.Host {
                 if(data.startsWith("OFFER:")){
                     String[]parts=data.split(":",3);
                     boolean vid="1".equals(parts[1]);
-                    String sdp=new String(android.util.Base64.decode(parts[2],android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8);
+                    String sdp=CallManager.decompressSdp(parts[2]);
                     String offerData=vid?"1 "+sdp:"0 "+sdp;
                     if(callManager!=null){callManager.handleOffer(offerData);callSession=Session.this;}
                     else{initCallManager();callManager.contactCode=contact.code;callSession=Session.this;callManager.handleOffer(offerData);}
@@ -1391,7 +1391,7 @@ final class ChatRuntime implements MediaActions.Host {
                 if(data.startsWith("ANSWER:")){
                     String[]parts=data.split(":",3);
                     boolean vid="1".equals(parts[1]);
-                    String sdp=new String(android.util.Base64.decode(parts[2],android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8);
+                    String sdp=CallManager.decompressSdp(parts[2]);
                     if(callManager!=null)callManager.handleAnswer(vid?"1 "+sdp:"0 "+sdp);
                     return;
                 }

@@ -48,7 +48,7 @@ final class CallManager {
     void handleOffer(String data){
         if(state!=IDLE){callback.onSignal("CSIG:BUSY");return;}
         boolean video=data.charAt(0)=='1';
-        String sdp=decompressSdp(data.substring(2));
+        String sdp=data.substring(2);
         videoEnabled=video;state=RINGING_IN;pendingOffer=new SessionDescription(SessionDescription.Type.OFFER,sdp);
         callback.onCallState(state);
     }
@@ -57,7 +57,7 @@ final class CallManager {
     void handleAnswer(String data){
         if(state!=RINGING_OUT||peer==null)return;
         boolean video=data.charAt(0)=='1';videoEnabled=video;
-        String sdp=decompressSdp(data.substring(2));
+        String sdp=data.substring(2);
         peer.setRemoteDescription(new SdpAdapter("setRemote"),new SessionDescription(SessionDescription.Type.ANSWER,sdp));
         state=ACTIVE;startTime=System.currentTimeMillis();callback.onCallState(state);
     }
