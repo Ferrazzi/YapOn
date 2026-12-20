@@ -13,7 +13,7 @@ import org.webrtc.*;
 
 public final class CallActivity extends Activity {
     static final String EXTRA_CONTACT="call_contact",EXTRA_VIDEO="call_video",EXTRA_INCOMING="call_incoming";
-    private static final String CALL_CHANNEL="veylo_call_v1";
+    private static final String CALL_CHANNEL="veylo_call_v2";
     static final int CALL_NOTIFICATION_ID=200;
     private ChatRuntime runtime;
     private CallManager cm;
@@ -47,10 +47,19 @@ public final class CallActivity extends Activity {
         else setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         buildUI();
         runtime.activeCallActivity=this;
-        if(incoming)startRinging();
+        String action=getIntent().getAction();
+        if("DECLINE".equals(action)){cancelCallNotification();if(cm!=null)cm.endCall(true,CallManager.END_DECLINED);finishCall();return;}
+        boolean autoAnswer="ANSWER".equals(action)&&cm!=null&&cm.state==CallManager.RINGING_IN;
+        if(autoAnswer){cancelCallNotification();acceptCall();incoming=false;}
+        else if(incoming)startRinging();
         else startOutgoingTone();
         updateUI();
         cancelCallNotification();
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);setIntent(intent);
+        if("DECLINE".equals(intent.getAction())){cancelCallNotification();if(cm!=null)cm.endCall(true,CallManager.END_DECLINED);finishCall();return;}
+        if("ANSWER".equals(intent.getAction())&&cm!=null&&cm.state==CallManager.RINGING_IN){cancelCallNotification();stopRinging();acceptCall();updateUI();}
     }
 
     private void buildUI(){
@@ -254,28 +263,39 @@ public final class CallActivity extends Activity {
     // ---- Notification for incoming calls ----
     static void showCallNotification(Context ctx,String contactName,String contactCode,boolean video){
         NotificationManager nm=ctx.getSystemService(NotificationManager.class);
+        nm.deleteNotificationChannel("veylo_call_v1");
         NotificationChannel ch=new NotificationChannel(CALL_CHANNEL,"Chiamate in arrivo",NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("Chiamate vocali e video in arrivo");ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        ch.setSound(null,null);// sound is played by activity
+        ch.setSound(android.provider.Settings.System.DEFAULT_RINGTONE_URI,new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        ch.setVibrationPattern(new long[]{0,500,300,500});ch.enableVibration(true);
         nm.createNotificationChannel(ch);
         Intent full=new Intent(ctx,CallActivity.class);full.putExtra(EXTRA_CONTACT,contactCode);full.putExtra(EXTRA_VIDEO,video);full.putExtra(EXTRA_INCOMING,true);
         full.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent fullPi=PendingIntent.getActivity(ctx,201,full,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        Intent answerI=new Intent(ctx,CallActivity.class);answerI.putExtra(EXTRA_CONTACT,contactCode);answerI.putExtra(EXTRA_VIDEO,video);answerI.putExtra(EXTRA_INCOMING,true);answerI.setAction("ANSWER");
+        answerI.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent answerPi=PendingIntent.getActivity(ctx,203,answerI,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         Intent decline=new Intent(ctx,CallActivity.class);decline.setAction("DECLINE");decline.putExtra(EXTRA_CONTACT,contactCode);
         decline.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent declinePi=PendingIntent.getActivity(ctx,202,decline,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        Person caller=new Person.Builder().setName(contactName).setImportant(true).build();
         Notification.Builder b=new Notification.Builder(ctx,CALL_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_chat)
-            .setContentTitle(video?"Videochiamata in arrivo":"Chiamata in arrivo")
-            .setContentText(contactName)
             .setCategory(Notification.CATEGORY_CALL)
             .setFullScreenIntent(fullPi,true)
             .setContentIntent(fullPi)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Rifiuta",declinePi).build())
-            .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_call,"Rispondi",fullPi).build());
+            .setVisibility(Notification.VISIBILITY_PUBLIC);
+        if(Build.VERSION.SDK_INT>=31){
+            b.setStyle(Notification.CallStyle.forIncomingCall(caller,declinePi,answerPi));
+            b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        }else{
+            b.setContentTitle(video?"Videochiamata in arrivo":"Chiamata in arrivo")
+             .setContentText(contactName)
+             .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Rifiuta",declinePi).build())
+             .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_call,"Rispondi",answerPi).build());
+        }
         nm.notify(CALL_NOTIFICATION_ID,b.build());
     }
     static void cancelCallNotification(Context ctx){

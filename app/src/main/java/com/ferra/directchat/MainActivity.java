@@ -870,7 +870,7 @@ public final class MainActivity extends Activity {
         Integer[] idx=new Integer[calls.size()];for(int i=0;i<idx.length;i++)idx[i]=i;java.util.Arrays.sort(idx,(a,b)->Long.compare(calls.get(b).time,calls.get(a).time));
         java.text.SimpleDateFormat fmt=new java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale.ITALIAN);
         for(int ii=0;ii<Math.min(idx.length,200);ii++){int ci=idx[ii];ChatStore.Message m=calls.get(ci);ChatStore.Contact ct=callContacts.get(ci);
-            String[]cp=m.text.split(":",-1);boolean isVideo=cp.length>=2&&cp[1].equals("V");boolean outgoing=cp.length>=3&&cp[2].equals("O");
+            String[]cp=m.text.split(":",6);boolean isVideo=cp.length>=2&&cp[1].equals("V");boolean outgoing=cp.length>=3&&cp[2].equals("O");
             int endReason=cp.length>=4?Integer.parseInt(cp[3]):0;boolean isMissed=endReason==CallManager.END_MISSED;
             String callLabel=cp.length>=6?cp[5]:(isVideo?"Videochiamata":"Chiamata");
             LinearLayout row=row();row.setPadding(dp(4),dp(10),dp(4),dp(10));row.setGravity(Gravity.CENTER_VERTICAL);
@@ -891,7 +891,7 @@ public final class MainActivity extends Activity {
     }
     private void startCall(boolean video){
         if(displayed==null||runtime.callManager!=null&&runtime.callManager.state!=CallManager.IDLE)return;
-        runtime.initCallManager();runtime.callManager.contactCode=displayed.code;runtime.callManager.startCall(video);
+        runtime.initCallManager();runtime.callManager.contactCode=displayed.code;runtime.setCallSession(displayed.code);runtime.callManager.startCall(video);
         runtime.launchCallScreen(displayed.code,video,false);
     }
     private final Runnable deferredChatRefresh=()->{if(resumed&&this.picker==null)refreshMessages();};
@@ -932,7 +932,7 @@ public final class MainActivity extends Activity {
                 LinearLayout erased=row();layout(erased,new Glyph(this,"trash",muted),25,25);TextView notice=label(m.out?"Hai eliminato questo messaggio":"Messaggio eliminato",14,muted,false);notice.setTypeface(Typeface.DEFAULT,Typeface.ITALIC);layout(erased,notice,-2,-2);layout(card,erased,-2,-2);
                 if(m.out&&m.revocation!=DeleteWire.CONFIRMED){gap(card,4);layout(card,label(m.revocation==DeleteWire.UNSUPPORTED?"Destinatario da aggiornare · riprova":"Cancellazione in attesa di conferma",11,m.revocation==DeleteWire.UNSUPPORTED?danger:muted,false),-2,-2);}
             }else if(m.attachment())renderAttachment(card,m);else if(m.text.startsWith("CALL:")){
-                String[]cp=m.text.split(":",-1);String callLabel=cp.length>=6?cp[5]:(cp[1].equals("V")?"Videochiamata":"Chiamata");
+                String[]cp=m.text.split(":",6);String callLabel=cp.length>=6?cp[5]:(cp[1].equals("V")?"Videochiamata":"Chiamata");
                 boolean isVideo=cp.length>=2&&cp[1].equals("V");boolean isMissed=cp.length>=4&&cp[3].equals(String.valueOf(CallManager.END_MISSED));
                 LinearLayout callRow=row();callRow.setGravity(Gravity.CENTER_VERTICAL);
                 layout(callRow,new Glyph(this,isVideo?"videocam":"phone",isMissed?danger:accent),22,22);horizontalGap(callRow,8);

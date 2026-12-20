@@ -85,8 +85,10 @@ final class ChatRuntime implements MediaActions.Host {
     int wallpaperLight=-1,wallpaperDark=-1,wallpaperStyleLight,wallpaperStyleDark;
     String notificationSoundUri="";
     CallManager callManager;
+    private Session callSession;
+    void setCallSession(String code){callSession=sessions.get(code);}
     void sendCallSignal(String contactCode,String data){
-        Session s=sessions.get(contactCode);
+        Session s=callSession!=null&&callSession.contact.code.equals(contactCode)?callSession:sessions.get(contactCode);
         if(s==null||!valid(s))return;
         s.link.send("M "+java.util.UUID.randomUUID().toString()+" "+data);
     }
@@ -104,23 +106,27 @@ final class ChatRuntime implements MediaActions.Host {
         if(callManager!=null)return;
         callManager=new CallManager(context,new CallManager.Callback(){
             public void onCallState(int state){
+                android.util.Log.d("YapOn","onCallState: "+state);
                 changedState();
                 if(state==CallManager.RINGING_IN){
                     String code=callManager.contactCode;boolean vid=callManager.videoEnabled;
-                    ChatStore.Contact c=store.find(code);String name=c!=null?c.name:"Contatto";
+                    String name="Contatto";
+                    if(callSession!=null)name=callSession.contact.name;
+                    else{ChatStore.Contact c=store.find(code);if(c!=null)name=c.name;}
                     CallActivity.showCallNotification(context,name,code,vid);
                     launchCallScreen(code,vid,true);
                 }else if(state==CallManager.ACTIVE||state==CallManager.ENDED){
                     CallActivity.cancelCallNotification(context);
                     if(activeCallActivity!=null)activeCallActivity.updateUI();
                 }
+                if(state==CallManager.IDLE){callSession=null;callManager=null;}
                 if(activeCallActivity!=null)activeCallActivity.updateUI();
             }
             public void onRemoteStream(org.webrtc.MediaStream stream){changedState();if(activeCallActivity!=null)activeCallActivity.onRemoteStream(stream);}
             public void onSignal(String data){sendCallSignal(callManager.contactCode,data);}
             public void onCallEnded(String contactCode,boolean video,int endReason,long durationMs){
                 if(contactCode.isEmpty())return;
-                ChatStore.Contact c=store.find(contactCode);if(c==null)return;
+                ChatStore.Contact c=callSession!=null&&callSession.contact.code.equals(contactCode)?callSession.contact:store.find(contactCode);if(c==null)return;
                 boolean outgoing=endReason!=CallManager.END_MISSED;
                 String label;
                 if(endReason==CallManager.END_MISSED){label=(video?"Videochiamata":"Chiamata")+" persa";missedCalls++;}
@@ -1378,8 +1384,8 @@ final class ChatRuntime implements MediaActions.Host {
                     boolean vid="1".equals(parts[1]);
                     String sdp=new String(android.util.Base64.decode(parts[2],android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8);
                     String offerData=vid?"1 "+sdp:"0 "+sdp;
-                    if(callManager!=null)callManager.handleOffer(offerData);
-                    else{initCallManager();callManager.contactCode=contact.code;callManager.handleOffer(offerData);}
+                    if(callManager!=null){callManager.handleOffer(offerData);callSession=Session.this;}
+                    else{initCallManager();callManager.contactCode=contact.code;callSession=Session.this;callManager.handleOffer(offerData);}
                     return;
                 }
                 if(data.startsWith("ANSWER:")){
@@ -1401,7 +1407,7 @@ final class ChatRuntime implements MediaActions.Host {
             }catch(Exception e){android.util.Log.e("YapOn","callFrame error",e);}
         }
         void frame(String data){
-            if(data.startsWith("M ")&&data.length()>39&&data.substring(39).startsWith("CSIG:")){callFrame(data.substring(44));return;}
+            if(data.startsWith("M ")&&data.length()>39&&data.substring(39).startsWith("CSIG:")){android.util.Log.d("YapOn","CSIG recv: "+data.substring(44,Math.min(74,data.length())));callFrame(data.substring(44));return;}
             if(ActivityWire.control(data)){activityFrame(data);return;}
             if(ReactionWire.control(data)){lastActivity=SystemClock.elapsedRealtime();reactionFrame(this,data);return;}
             if(IntroWire.control(data)){lastActivity=SystemClock.elapsedRealtime();introFrame(this,data);flush();return;}
