@@ -79,9 +79,6 @@ public class MediaViewerActivity extends Activity {
 
         Glyph download=new Glyph(this,"download",Color.WHITE);download.setOnClickListener(v->exportMedia());
         topBar.addView(download,new LinearLayout.LayoutParams(dp(36),dp(36)));
-        View spacer2=new View(this);topBar.addView(spacer2,new LinearLayout.LayoutParams(dp(8),1));
-        Glyph forward=new Glyph(this,"send",Color.WHITE);forward.setOnClickListener(v->forwardMedia());
-        topBar.addView(forward,new LinearLayout.LayoutParams(dp(36),dp(36)));
 
         rootFrame.addView(topBar,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
 
@@ -218,9 +215,6 @@ public class MediaViewerActivity extends Activity {
         }catch(Exception e){Toast.makeText(this,"Non disponibile.",Toast.LENGTH_SHORT).show();}
     }
 
-    private void forwardMedia(){
-        Toast.makeText(this,"Funzione in arrivo",Toast.LENGTH_SHORT).show();
-    }
 
     @Override protected void onPause(){
         super.onPause();

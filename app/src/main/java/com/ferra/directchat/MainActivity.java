@@ -2054,19 +2054,7 @@ public final class MainActivity extends Activity {
             }catch(Exception|OutOfMemoryError ignored){}finally{try{retriever.release();}catch(Exception ignored){}if(uri!=null)OpenAttachmentProvider.revoke(uri);runOnUiThread(()->loadingThumbs.remove(key));}});
         }else if(loadingThumbs.containsKey(key)){List<java.lang.ref.WeakReference<ImageView>> queue=loadingThumbs.get(key);if(queue.size()<16)queue.add(new java.lang.ref.WeakReference<>(image));}
         if(m.out&&!m.delivered&&!m.declined)renderTransferProgress(card,m,width);
-        card.setOnClickListener(v->playVideoAttachment(m));
-    }
-    private void playVideoAttachment(ChatStore.Message m){
-        if(displayed==null||!runtime.exists(displayed,m)||m.revocation!=DeleteWire.NONE)return;
-        try{
-            stopAudio();Uri uri=OpenAttachmentProvider.issue(this,blobs,m.meta(),m.name,m.mime);
-            VideoView video=new VideoView(this);FrameLayout panel=new FrameLayout(this);panel.setBackgroundColor(Color.BLACK);panel.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
-            AlertDialog dialog=dialogBuilder().setTitle("Video").setView(panel).setNegativeButton("Chiudi",null).create();
-            dialog.setOnDismissListener(d->{video.stopPlayback();OpenAttachmentProvider.revoke(uri);});
-            video.setOnErrorListener((player,what,extra)->{dialog.dismiss();showError("Video non riproducibile.");return true;});
-            dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);
-            MediaController controls=new MediaController(this);controls.setAnchorView(video);video.setMediaController(controls);video.setVideoURI(uri);video.start();
-        }catch(Exception e){showError("Video non disponibile.");}
+        card.setOnClickListener(v->{if(displayed!=null&&runtime.exists(displayed,m)&&m.revocation==DeleteWire.NONE){stopAudio();MediaViewerActivity.show(this,displayed,m,displayed.name);}});
     }
     private void renderAttachment(LinearLayout card,ChatStore.Message m){
         if(LocationPacket.MIME.equals(m.mime)){renderLocationAttachment(card,m);return;}
