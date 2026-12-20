@@ -28,6 +28,7 @@ public final class CallActivity extends Activity {
     private Ringtone ringtone;
     private Vibrator vibrator;
     private boolean incoming,video,active,finishing;
+    private android.os.PowerManager.WakeLock proximityLock;
     private boolean remoteInited,localInited;
     private boolean uiVisible=true,pipVisible=true;
     private String contactCode="",contactName="";
@@ -37,6 +38,7 @@ public final class CallActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         if(Build.VERSION.SDK_INT>=27)setShowWhenLocked(true);
         if(Build.VERSION.SDK_INT>=27)setTurnScreenOn(true);
+        try{android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);proximityLock=pm.newWakeLock(android.os.PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,"YapOn:call_proximity");}catch(Exception ignored){}
         setVolumeControlStream(AudioManager.STREAM_VOICE_CALL);
         contactCode=getIntent().getStringExtra(EXTRA_CONTACT);
         video=getIntent().getBooleanExtra(EXTRA_VIDEO,false);
@@ -144,10 +146,10 @@ public final class CallActivity extends Activity {
         int btn=dp(56),gap=dp(10),endBtn=dp(62);
         muteBtn=circleButton(cm.muted?0xFF555555:0xFF3A3A3F,"mic"+(cm.muted?"_off":""),"Muto",()->{if(cm!=null)cm.toggleMute();buildControls();});
         controlBar.addView(muteBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
-        speakerBtn=circleButton(cm.speaker?0xFF555555:0xFF3A3A3F,"speaker","Speaker",()->{if(cm!=null)cm.toggleSpeaker();buildControls();});
+        speakerBtn=circleButton(cm.speaker?0xFF555555:0xFF3A3A3F,"speaker","Speaker",()->{if(cm!=null)cm.toggleSpeaker();buildControls();updateProximity();});
         controlBar.addView(speakerBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
         if(video){
-            videoBtn=circleButton(cm.videoEnabled?0xFF555555:0xFF3A3A3F,"videocam","Video",()->{if(cm!=null){cm.toggleVideo();setupVideo();buildControls();}});
+            videoBtn=circleButton(cm.videoEnabled?0xFF555555:0xFF3A3A3F,"videocam","Video",()->{if(cm!=null){cm.toggleVideo();setupVideo();buildControls();updateProximity();}});
             controlBar.addView(videoBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
             if(cm.videoEnabled){
                 cameraBtn=circleButton(0xFF3A3A3F,"switch_camera","Camera",()->{if(cm!=null)cm.switchCamera();});
@@ -242,6 +244,13 @@ public final class CallActivity extends Activity {
         if(avatarView!=null)avatarView.setVisibility(View.GONE);
     }
 
+    private void updateProximity(){
+        if(proximityLock==null)return;
+        boolean need=cm!=null&&cm.state==CallManager.ACTIVE&&!cm.speaker&&!cm.videoEnabled;
+        if(need&&!proximityLock.isHeld())proximityLock.acquire();
+        else if(!need&&proximityLock.isHeld())proximityLock.release();
+    }
+
     private final Runnable timerTick=new Runnable(){public void run(){
         if(cm!=null&&cm.state==CallManager.ACTIVE&&timerLabel!=null){
             long secs=(System.currentTimeMillis()-cm.startTime)/1000;
@@ -259,7 +268,7 @@ public final class CallActivity extends Activity {
             stateLabel.setText(cm.videoEnabled?"Videochiamata in corso":"In chiamata");
             stopRinging();stopOutgoingTone();
             timer.removeCallbacks(timerTick);timer.post(timerTick);
-            setupVideo();buildControls();
+            setupVideo();buildControls();updateProximity();
         }else if(state==CallManager.ENDED&&!finishing){finishCall();}
     }
 
@@ -282,15 +291,15 @@ public final class CallActivity extends Activity {
         if(vibrator!=null){try{vibrator.cancel();}catch(Exception ignored){}vibrator=null;}
     }
 
-    private MediaPlayer outTone;
+    private android.media.ToneGenerator outTone;
     private void startOutgoingTone(){
         try{
-            outTone=MediaPlayer.create(this,android.provider.Settings.System.DEFAULT_RINGTONE_URI);
-            if(outTone!=null){outTone.setLooping(true);outTone.setVolume(0.3f,0.3f);outTone.start();}
+            outTone=new android.media.ToneGenerator(AudioManager.STREAM_VOICE_CALL,50);
+            outTone.startTone(android.media.ToneGenerator.TONE_SUP_RINGTONE);
         }catch(Exception ignored){}
     }
     private void stopOutgoingTone(){
-        if(outTone!=null){try{outTone.stop();outTone.release();}catch(Exception ignored){}outTone=null;}
+        if(outTone!=null){try{outTone.stopTone();outTone.release();}catch(Exception ignored){}outTone=null;}
     }
 
     private void releaseVideo(){
@@ -299,6 +308,7 @@ public final class CallActivity extends Activity {
     }
 
     @Override protected void onDestroy(){
+        if(proximityLock!=null&&proximityLock.isHeld())proximityLock.release();
         timer.removeCallbacks(timerTick);stopRinging();stopOutgoingTone();releaseVideo();
         if(runtime!=null&&runtime.activeCallActivity==this)runtime.activeCallActivity=null;
         super.onDestroy();

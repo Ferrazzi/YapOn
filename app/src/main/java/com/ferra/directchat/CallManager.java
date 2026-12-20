@@ -3,7 +3,9 @@ import android.content.Context;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import org.webrtc.*;
+import org.webrtc.audio.JavaAudioDeviceModule;
 import java.util.*;
 import java.io.*;
 import java.util.zip.*;
@@ -23,12 +25,23 @@ final class CallManager {
     private Runnable offerRetry;
     CallManager(Context context,Callback callback){this.context=context.getApplicationContext();this.callback=callback;offerRetry=()->{if(state==RINGING_OUT&&pendingOfferSignal!=null){callback.onSignal(pendingOfferSignal);handler.postDelayed(offerRetry,3000);}};}
     EglBase egl(){if(eglBase==null)eglBase=EglBase.create();return eglBase;}
+    private JavaAudioDeviceModule audioDeviceModule;
     void initFactory(){
         if(!factoryReady){PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions());factoryReady=true;}
         PeerConnectionFactory.Options options=new PeerConnectionFactory.Options();
+        audioDeviceModule=JavaAudioDeviceModule.builder(context)
+            .setUseHardwareAcousticEchoCanceler(true)
+            .setUseHardwareNoiseSuppressor(true)
+            .createAudioDeviceModule();
         DefaultVideoEncoderFactory encoderFactory=new DefaultVideoEncoderFactory(egl().getEglBaseContext(),true,true);
         DefaultVideoDecoderFactory decoderFactory=new DefaultVideoDecoderFactory(egl().getEglBaseContext());
-        factory=PeerConnectionFactory.builder().setOptions(options).setVideoEncoderFactory(encoderFactory).setVideoDecoderFactory(decoderFactory).createPeerConnectionFactory();
+        factory=PeerConnectionFactory.builder()
+            .setOptions(options)
+            .setAudioDeviceModule(audioDeviceModule)
+            .setVideoEncoderFactory(encoderFactory)
+            .setVideoDecoderFactory(decoderFactory)
+            .createPeerConnectionFactory();
+        audioDeviceModule.release();
     }
     void startCall(boolean video){
         if(state!=IDLE)return;
