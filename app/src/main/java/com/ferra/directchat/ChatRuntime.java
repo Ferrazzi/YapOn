@@ -85,6 +85,7 @@ final class ChatRuntime implements MediaActions.Host {
     BlobStore.Meta ownAvatar;
     int wallpaperLight=-1,wallpaperDark=-1,wallpaperStyleLight,wallpaperStyleDark;
     String wallpaperImageLight="",wallpaperImageDark="";
+    int bubbleLight=-1,bubbleDark=-1;
     String notificationSoundUri="";
     CallManager callManager;
     private Session callSession;
@@ -169,6 +170,8 @@ final class ChatRuntime implements MediaActions.Host {
         byte[] wsd=vault.get("wallpaper_style_dark");wallpaperStyleDark=wsd!=null&&wsd.length==1?wsd[0]&0xff:0;
         byte[] wil=vault.get("wallpaper_image_light");if(wil!=null)wallpaperImageLight=new String(wil,StandardCharsets.UTF_8);
         byte[] wid=vault.get("wallpaper_image_dark");if(wid!=null)wallpaperImageDark=new String(wid,StandardCharsets.UTF_8);
+        byte[] bl=vault.get("bubble_light");if(bl!=null&&bl.length==4)bubbleLight=((bl[0]&0xff)<<24)|((bl[1]&0xff)<<16)|((bl[2]&0xff)<<8)|(bl[3]&0xff);
+        byte[] bd=vault.get("bubble_dark");if(bd!=null&&bd.length==4)bubbleDark=((bd[0]&0xff)<<24)|((bd[1]&0xff)<<16)|((bd[2]&0xff)<<8)|(bd[3]&0xff);
         byte[] ns=vault.get("notification_sound");if(ns!=null)notificationSoundUri=new String(ns,StandardCharsets.UTF_8);
         // No long-term document grants are part of the chat database. Clean up grants left after a process kill.
         for(android.content.UriPermission grant:c.getContentResolver().getPersistedUriPermissions())try{if(grant.isReadPermission())c.getContentResolver().releasePersistableUriPermission(grant.getUri(),android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
@@ -346,6 +349,15 @@ final class ChatRuntime implements MediaActions.Host {
     void setWallpaperImage(boolean dark,String path)throws Exception{
         vault.put(dark?"wallpaper_image_dark":"wallpaper_image_light",SignalCrypto.bytes(path));
         if(dark)wallpaperImageDark=path;else wallpaperImageLight=path;changedState();
+    }
+    void setBubbleColor(boolean dark,int color)throws Exception{
+        byte[] c=new byte[]{(byte)(color>>24),(byte)(color>>16),(byte)(color>>8),(byte)color};
+        vault.put(dark?"bubble_dark":"bubble_light",c);
+        if(dark)bubbleDark=color;else bubbleLight=color;changedState();
+    }
+    void resetBubbleColor(boolean dark)throws Exception{
+        vault.put(dark?"bubble_dark":"bubble_light",new byte[0]);
+        if(dark)bubbleDark=-1;else bubbleLight=-1;changedState();
     }
     File wallpaperDir(){File d=new File(context.getNoBackupFilesDir(),"wallpapers");if(!d.exists())d.mkdirs();return d;}
     void setNotificationSound(String uri)throws Exception{vault.put("notification_sound",SignalCrypto.bytes(uri));notificationSoundUri=uri;changedState();}
