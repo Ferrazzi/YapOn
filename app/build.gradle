@@ -23,8 +23,8 @@ android {
         applicationId 'com.ferra.directchat'
         minSdk 26
         targetSdk 34
-        versionCode 33
-        versionName '3.3'
+        versionCode 34
+        versionName '3.4'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
     }
     compileOptions {

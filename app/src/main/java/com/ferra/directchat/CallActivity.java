@@ -246,7 +246,8 @@ public final class CallActivity extends Activity {
 
     private void updateProximity(){
         if(proximityLock==null)return;
-        boolean need=cm!=null&&cm.state==CallManager.ACTIVE&&!cm.speaker&&!cm.videoEnabled;
+        boolean inCall=cm!=null&&(cm.state==CallManager.RINGING_IN||cm.state==CallManager.RINGING_OUT||cm.state==CallManager.ACTIVE);
+        boolean need=inCall&&!cm.speaker&&!cm.videoEnabled;
         if(need&&!proximityLock.isHeld())proximityLock.acquire();
         else if(!need&&proximityLock.isHeld())proximityLock.release();
     }
@@ -262,8 +263,8 @@ public final class CallActivity extends Activity {
     void updateUI(){
         if(finishing||cm==null)return;
         int state=cm.state;
-        if(state==CallManager.RINGING_OUT){stateLabel.setText("Squilla…");}
-        else if(state==CallManager.RINGING_IN){stateLabel.setText("Chiamata in arrivo…");}
+        if(state==CallManager.RINGING_OUT){stateLabel.setText("Squilla…");updateProximity();}
+        else if(state==CallManager.RINGING_IN){stateLabel.setText("Chiamata in arrivo…");updateProximity();}
         else if(state==CallManager.ACTIVE){
             stateLabel.setText(cm.videoEnabled?"Videochiamata in corso":"In chiamata");
             stopRinging();stopOutgoingTone();
