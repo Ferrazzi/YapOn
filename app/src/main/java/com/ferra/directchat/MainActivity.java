@@ -309,7 +309,7 @@ public final class MainActivity extends Activity {
         if(screen==ABOUT){renderAbout();return;}
         if(screen==PROTECTION){renderProtection();return;}
         if(screen==QUARANTINE){renderQuarantine();return;}
-        if(screen==CALLS){renderCallsScreen();return;}
+        if(screen==CALLS&&false){renderCallsScreen();return;}
         if(displayed!=null){renderChat();return;}
         if(screen==PROFILE){titleBar("Il mio profilo",()->{screen=CHATS;render();});scrollBody(20);renderProfile();return;}
         LinearLayout h=row();h.setBackgroundColor(bg);h.setPadding(dp(16),0,dp(3),0);
@@ -322,8 +322,9 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(44));sp.setMargins(dp(15),dp(8),dp(15),dp(4));root.addView(search,sp);
         requestBadge=action("",false,this::showRequests);LinearLayout.LayoutParams badgeParams=new LinearLayout.LayoutParams(-1,-2);badgeParams.setMargins(dp(15),dp(4),dp(15),dp(2));root.addView(requestBadge,badgeParams);introBadge=action("",false,this::showIntroductions);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.setMargins(dp(15),dp(2),dp(15),dp(2));root.addView(introBadge,ip);updateRequestBadge();
         outboxBadge=action("",false,this::openOutbox);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(-1,-2);op.setMargins(dp(15),dp(2),dp(15),dp(2));root.addView(outboxBadge,op);updateOutboxBadge();
-        FrameLayout content=new FrameLayout(this);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=column();body.setPadding(0,dp(2),0,dp(78));scroll.addView(body);content.addView(scroll,new FrameLayout.LayoutParams(-1,-1));root.addView(content,new LinearLayout.LayoutParams(-1,0,1));contactRows=body;renderContacts(screen==CHATS);
-        String fabLabel=screen==CHATS?"Nuova chat":"Nuovo contatto";Glyph fabIcon=new Glyph(this,screen==CHATS?"chat":"plus",Color.WHITE);GradientDrawable fabBg=new GradientDrawable();fabBg.setColor(primaryFill());fabBg.setCornerRadius(dp(16));fabIcon.setBackground(fabBg);fabIcon.setElevation(dp(4));fabIcon.setContentDescription(fabLabel);fabIcon.setOnClickListener(v->{if(screen==CHATS)openContactsForChat();else addContact();});FrameLayout.LayoutParams f=new FrameLayout.LayoutParams(dp(56),dp(56),Gravity.BOTTOM|Gravity.RIGHT);f.setMargins(0,0,dp(16),dp(16));content.addView(fabIcon,f);
+        FrameLayout content=new FrameLayout(this);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=column();body.setPadding(0,dp(2),0,dp(78));scroll.addView(body);content.addView(scroll,new FrameLayout.LayoutParams(-1,-1));root.addView(content,new LinearLayout.LayoutParams(-1,0,1));contactRows=body;
+        if(screen==CALLS)renderCallsList(body);else renderContacts(screen==CHATS);
+        if(screen==CHATS||screen==CONTACTS){String fabLabel=screen==CHATS?"Nuova chat":"Nuovo contatto";Glyph fabIcon=new Glyph(this,screen==CHATS?"chat":"plus",Color.WHITE);GradientDrawable fabBg=new GradientDrawable();fabBg.setColor(primaryFill());fabBg.setCornerRadius(dp(16));fabIcon.setBackground(fabBg);fabIcon.setElevation(dp(4));fabIcon.setContentDescription(fabLabel);fabIcon.setOnClickListener(v->{if(screen==CHATS)openContactsForChat();else addContact();});FrameLayout.LayoutParams f=new FrameLayout.LayoutParams(dp(56),dp(56),Gravity.BOTTOM|Gravity.RIGHT);f.setMargins(0,0,dp(16),dp(16));content.addView(fabIcon,f);}
         LinearLayout bottomBar=row();bottomBar.setBackgroundColor(bg);bottomBar.setElevation(dp(4));
         String[] names={"Chat","Contatti","Chiamate","Profilo"};String[] icons={"chat","contacts","phone","profile"};int[] screens={CHATS,CONTACTS,CALLS,PROFILE};
         for(int i=0;i<names.length;i++){final int scr=screens[i];LinearLayout tab=column();tab.setGravity(Gravity.CENTER);tab.setPadding(0,dp(6),0,dp(6));int color=screen==scr?accent:muted;
@@ -332,7 +333,7 @@ public final class MainActivity extends Activity {
             if(scr==CALLS&&runtime.missedCalls>0){TextView badge=label(String.valueOf(runtime.missedCalls),9,Color.WHITE,true);badge.setGravity(Gravity.CENTER);badge.setPadding(dp(4),0,dp(4),0);badge.setMinWidth(dp(16));badge.setBackground(shape(danger,8));layout(tab,badge,-2,-2);}
             layout(tab,centered(names[i],12,color,screen==scr),-1,20);tab.setContentDescription(names[i]);tab.setSelected(screen==scr);tab.setOnClickListener(v->{screen=scr;contactFilter="";if(scr==CALLS)runtime.missedCalls=0;render();});bottomBar.addView(tab,new LinearLayout.LayoutParams(0,-2,1));}
         View topLine=new View(this);topLine.setBackgroundColor(edge);root.addView(topLine,new LinearLayout.LayoutParams(-1,dp(1)));root.addView(bottomBar,-1,-2);
-        filterInput.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence t,int a,int c,int after){}public void onTextChanged(CharSequence t,int a,int b,int c){contactFilter=t.toString();if(contactRows!=null){contactRows.removeAllViews();renderContacts(screen==CHATS);}}public void afterTextChanged(android.text.Editable e){}});
+        filterInput.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence t,int a,int c,int after){}public void onTextChanged(CharSequence t,int a,int b,int c){contactFilter=t.toString();if(contactRows!=null){contactRows.removeAllViews();if(screen==CALLS)renderCallsList(contactRows);else renderContacts(screen==CHATS);}}public void afterTextChanged(android.text.Editable e){}});
         updateStatus();
     }
     private void closeActionMenu(){YapOnMenu old=actionMenu;actionMenu=null;if(old!=null)old.dismiss();}
@@ -1047,6 +1048,33 @@ public final class MainActivity extends Activity {
         try{media.open(m.meta(),m.name,m.mime);}catch(Exception e){showError("Allegato non disponibile.");}
     }
 
+    private void renderCallsList(LinearLayout list){
+        list.setPadding(dp(12),dp(8),dp(12),dp(16));
+        ArrayList<ChatStore.Message> calls=new ArrayList<>();ArrayList<ChatStore.Contact> callContacts=new ArrayList<>();
+        for(ChatStore.Contact ct:runtime.store.contacts)for(ChatStore.Message m:ct.messages)if(m.text.startsWith("CALL:")){calls.add(m);callContacts.add(ct);}
+        if(calls.isEmpty()){TextView empty=label("Nessuna chiamata",15,muted,false);empty.setGravity(Gravity.CENTER);empty.setPadding(0,dp(40),0,0);layout(list,empty,-1,-2);return;}
+        Integer[] idx=new Integer[calls.size()];for(int i=0;i<idx.length;i++)idx[i]=i;java.util.Arrays.sort(idx,(a,b)->Long.compare(calls.get(b).time,calls.get(a).time));
+        java.text.SimpleDateFormat fmt=new java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale.ITALIAN);
+        for(int ii=0;ii<Math.min(idx.length,200);ii++){int ci=idx[ii];ChatStore.Message m=calls.get(ci);ChatStore.Contact ct=callContacts.get(ci);
+            String[]cp=m.text.split(":",6);boolean isVideo=cp.length>=2&&cp[1].equals("V");boolean outgoing=cp.length>=3&&cp[2].equals("O");
+            int endReason=cp.length>=4?Integer.parseInt(cp[3]):0;boolean isMissed=endReason==CallManager.END_MISSED;
+            String callLabel=cp.length>=6?cp[5]:(isVideo?"Videochiamata":"Chiamata");
+            LinearLayout row=row();row.setPadding(dp(4),dp(10),dp(4),dp(10));row.setGravity(Gravity.CENTER_VERTICAL);
+            View av=contactAvatar(ct,12);layout(row,av,40,40);horizontalGap(row,12);
+            LinearLayout info=column();TextView nameV=label(ct.name,16,ink,true);layout(info,nameV,-1,-2);
+            LinearLayout sub=row();sub.setGravity(Gravity.CENTER_VERTICAL);
+            layout(sub,new Glyph(this,isVideo?"videocam":"phone",isMissed?danger:muted),16,16);horizontalGap(sub,4);
+            String dir=outgoing?"In uscita":isMissed?"Persa":"In entrata";
+            layout(sub,label(dir+" · "+callLabel,12,isMissed?danger:muted,false),-2,-2);
+            layout(info,sub,-1,-2);
+            row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            layout(row,label(fmt.format(new java.util.Date(m.time)),11,muted,false),-2,-2);
+            final ChatStore.Contact target=ct;final boolean vid=isVideo;
+            row.setOnClickListener(v->{displayed=target;startCall(vid);});
+            layout(list,row,-1,-2);
+            if(ii<idx.length-1){View divider=new View(this);divider.setBackgroundColor(edge);layout(list,divider,-1,1);}
+        }
+    }
     private void renderCallsScreen(){
         LinearLayout h=row();h.setBackgroundColor(headerColor);h.setPadding(dp(13),0,dp(3),0);
         layout(h,mark(),34,34);horizontalGap(h,4);TextView word=label("Chiamate",22,Color.WHITE,true);h.addView(word,new LinearLayout.LayoutParams(0,-2,1));
