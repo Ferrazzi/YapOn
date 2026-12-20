@@ -114,21 +114,22 @@ public final class CallActivity extends Activity {
         controlBar.removeAllViews();
         if(cm==null)return;
         boolean isActive=cm.state==CallManager.ACTIVE;
+        int btn=dp(56),gap=dp(10),endBtn=dp(62);
         muteBtn=circleButton(cm.muted?0xFF555555:0xFF3A3A3F,"mic"+(cm.muted?"_off":""),"Muto",()->{if(cm!=null)cm.toggleMute();buildControls();});
-        controlBar.addView(muteBtn,new LinearLayout.LayoutParams(dp(66),dp(66)));gap2(controlBar,14);
+        controlBar.addView(muteBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
         speakerBtn=circleButton(cm.speaker?0xFF555555:0xFF3A3A3F,"speaker","Speaker",()->{if(cm!=null)cm.toggleSpeaker();buildControls();});
-        controlBar.addView(speakerBtn,new LinearLayout.LayoutParams(dp(66),dp(66)));gap2(controlBar,14);
+        controlBar.addView(speakerBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
         if(isActive||video){
             videoBtn=circleButton(cm.videoEnabled?0xFF555555:0xFF3A3A3F,"videocam","Video",()->{if(cm!=null){cm.toggleVideo();setupVideo();buildControls();}});
-            controlBar.addView(videoBtn,new LinearLayout.LayoutParams(dp(66),dp(66)));gap2(controlBar,14);
+            controlBar.addView(videoBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
             if(cm.videoEnabled){
                 cameraBtn=circleButton(0xFF3A3A3F,"switch_camera","Camera",()->{if(cm!=null)cm.switchCamera();});
-                controlBar.addView(cameraBtn,new LinearLayout.LayoutParams(dp(66),dp(66)));gap2(controlBar,14);
+                controlBar.addView(cameraBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
             }
         }
         if(!incoming||cm.state==CallManager.ACTIVE){
             View end=circleButton(0xFFFF3B30,"call_end","Termina",()->hangUp());
-            controlBar.addView(end,new LinearLayout.LayoutParams(dp(72),dp(72)));
+            controlBar.addView(end,new LinearLayout.LayoutParams(endBtn,endBtn));
         }
     }
 
@@ -137,21 +138,33 @@ public final class CallActivity extends Activity {
         GradientDrawable bg=new GradientDrawable();bg.setShape(GradientDrawable.OVAL);bg.setColor(bgColor);
         frame.setBackground(bg);
         Glyph g=new Glyph(this,icon,Color.WHITE);
-        FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(dp(38),dp(38),Gravity.CENTER);
+        FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(dp(30),dp(30),Gravity.CENTER);
         frame.addView(g,gp);
         frame.setContentDescription(desc);
         frame.setOnClickListener(v->action.run());
         return frame;
     }
 
+    private static final int CALL_ACCEPT_PERMS=301;
     private void acceptCall(){
         stopRinging();
-        if(cm!=null&&cm.state==CallManager.RINGING_IN){
-            cm.acceptCall(cm.getPendingOffer(),video);
-            incoming=false;
-            View bar=findViewByTag("incoming_bar");if(bar!=null)bar.setVisibility(View.GONE);
-            setupVideo();buildControls();updateUI();
-        }
+        if(cm==null||cm.state!=CallManager.RINGING_IN)return;
+        java.util.List<String> need=new java.util.ArrayList<>();
+        if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED)need.add(android.Manifest.permission.RECORD_AUDIO);
+        if(video&&checkSelfPermission(android.Manifest.permission.CAMERA)!=android.content.pm.PackageManager.PERMISSION_GRANTED)need.add(android.Manifest.permission.CAMERA);
+        if(!need.isEmpty()){requestPermissions(need.toArray(new String[0]),CALL_ACCEPT_PERMS);return;}
+        doAcceptCall();
+    }
+    private void doAcceptCall(){
+        if(cm==null||cm.state!=CallManager.RINGING_IN)return;
+        cm.acceptCall(cm.getPendingOffer(),video);
+        incoming=false;
+        View bar=findViewByTag("incoming_bar");if(bar!=null)bar.setVisibility(View.GONE);
+        setupVideo();buildControls();updateUI();
+    }
+    @Override public void onRequestPermissionsResult(int code,String[]p,int[]result){
+        super.onRequestPermissionsResult(code,p,result);
+        if(code==CALL_ACCEPT_PERMS){boolean ok=true;for(int r:result)if(r!=android.content.pm.PackageManager.PERMISSION_GRANTED){ok=false;break;}if(ok)doAcceptCall();}
     }
     private View findViewByTag(String tag){return ((ViewGroup)rootLayout).findViewWithTag(tag);}
 
