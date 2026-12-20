@@ -5,81 +5,131 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Scarica YapOn</title>
     <meta name="description" content="Scarica l'ultima versione di YapOn, l'app di messaggistica privata peer-to-peer su rete Tor.">
+    <link rel="icon" href="icon.webp" type="image/webp">
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root {
             --accent: #007D81;
             --accent-light: #48D2C7;
+            --accent-glow: rgba(72,210,199,0.25);
             --dark: #102B37;
+            --darker: #0A1E28;
             --bg: #F5FAFA;
             --surface: #FFFFFF;
             --ink: #15243C;
             --muted: #52656D;
         }
-        body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; }
+        body { font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; }
         a { color: var(--accent); text-decoration: none; }
 
-        .header {
-            background: var(--dark); padding: 20px 24px; display: flex; align-items: center; justify-content: space-between;
+        /* Nav */
+        nav {
+            background: var(--dark); padding: 0 32px; height: 64px;
+            display: flex; align-items: center; justify-content: space-between;
         }
-        .header h1 { color: white; font-size: 1.4rem; }
-        .header h1 span { color: var(--accent-light); }
-        .header a { color: rgba(255,255,255,0.7); font-size: 0.95rem; }
-        .header a:hover { color: white; }
+        .nav-logo { display: flex; align-items: center; gap: 10px; }
+        .nav-logo img { width: 36px; height: 36px; border-radius: 8px; }
+        .nav-logo span { color: white; font-size: 1.3rem; font-weight: 800; }
+        .nav-logo span em { font-style: normal; color: var(--accent-light); }
+        nav a.back { color: rgba(255,255,255,0.7); font-size: 0.9rem; font-weight: 500; }
+        nav a.back:hover { color: white; }
 
-        .main { max-width: 680px; margin: 0 auto; padding: 48px 24px; }
+        .main { max-width: 640px; margin: 0 auto; padding: 48px 24px 60px; }
 
-        .download-card {
-            background: var(--surface); border-radius: 20px; padding: 40px 32px; text-align: center;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.08); margin-bottom: 32px;
+        /* Download hero card */
+        .dl-card {
+            background: linear-gradient(160deg, var(--dark) 0%, #0A4A50 100%);
+            border-radius: 24px; padding: 48px 32px; text-align: center; color: white;
+            position: relative; overflow: hidden; margin-bottom: 28px;
         }
-        .download-card .icon {
-            width: 80px; height: 80px; border-radius: 20px; background: linear-gradient(135deg, var(--accent), var(--accent-light));
-            display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 40px;
+        .dl-card::before {
+            content: ''; position: absolute; top: -50%; right: -30%; width: 300px; height: 300px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
         }
-        .download-card h2 { font-size: 1.8rem; margin-bottom: 8px; color: var(--dark); }
-        .download-card .version { color: var(--muted); margin-bottom: 24px; font-size: 0.95rem; }
-        .download-card .btn {
-            display: inline-block; background: var(--accent); color: white; font-weight: 700;
-            padding: 16px 48px; border-radius: 28px; font-size: 1.1rem; transition: transform 0.2s, box-shadow 0.2s;
+        .dl-card img {
+            width: 88px; height: 88px; border-radius: 22px; margin-bottom: 20px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.3); position: relative; z-index: 1;
         }
-        .download-card .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,125,129,0.3); }
-        .download-card .note { color: var(--muted); font-size: 0.85rem; margin-top: 16px; }
+        .dl-card h2 { font-size: 2rem; font-weight: 800; margin-bottom: 4px; position: relative; z-index: 1; }
+        .dl-card .version {
+            color: rgba(255,255,255,0.6); margin-bottom: 28px; font-size: 0.95rem;
+            position: relative; z-index: 1;
+        }
+        .dl-card .btn-dl {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: var(--accent-light); color: var(--dark); font-weight: 700;
+            padding: 16px 44px; border-radius: 28px; font-size: 1.1rem;
+            transition: transform 0.2s, box-shadow 0.2s; position: relative; z-index: 1;
+        }
+        .dl-card .btn-dl:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(72,210,199,0.4); }
+        .dl-card .note {
+            color: rgba(255,255,255,0.45); font-size: 0.82rem; margin-top: 16px;
+            position: relative; z-index: 1;
+        }
 
-        .changelog {
-            background: var(--surface); border-radius: 16px; padding: 28px 32px;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 32px;
+        /* Section cards */
+        .section-card {
+            background: var(--surface); border-radius: 20px; padding: 28px 32px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 6px 20px rgba(0,0,0,0.04);
+            margin-bottom: 20px;
         }
-        .changelog h3 { font-size: 1.2rem; margin-bottom: 16px; color: var(--dark); }
-        .changelog ul { list-style: none; padding: 0; }
-        .changelog li {
-            padding: 10px 0; border-bottom: 1px solid #EEF2F4; color: var(--ink); font-size: 0.95rem;
+        .section-card h3 {
+            font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--dark);
+            display: flex; align-items: center; gap: 8px;
         }
-        .changelog li:last-child { border-bottom: none; }
-        .changelog li::before { content: '✓ '; color: var(--accent); font-weight: 700; }
+        .section-card h3 .badge {
+            font-size: 0.7rem; background: var(--accent); color: white; padding: 2px 8px;
+            border-radius: 10px; font-weight: 600; letter-spacing: 0.5px;
+        }
 
-        .instructions {
-            background: var(--surface); border-radius: 16px; padding: 28px 32px;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        /* Changelog */
+        .cl-list { list-style: none; }
+        .cl-list li {
+            padding: 11px 0; border-bottom: 1px solid #EEF3F5; font-size: 0.95rem;
+            display: flex; align-items: flex-start; gap: 10px;
         }
-        .instructions h3 { font-size: 1.2rem; margin-bottom: 16px; color: var(--dark); }
-        .instructions ol { padding-left: 24px; }
-        .instructions li { padding: 6px 0; color: var(--muted); font-size: 0.95rem; }
+        .cl-list li:last-child { border-bottom: none; }
+        .cl-list li::before {
+            content: ''; flex-shrink: 0; width: 20px; height: 20px; margin-top: 2px;
+            border-radius: 50%; background: #E0F7F7;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10l3 3 7-7' stroke='%23007D81' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        }
 
+        /* Steps */
+        .steps-list { counter-reset: step; list-style: none; }
+        .steps-list li {
+            padding: 10px 0 10px 44px; position: relative; color: var(--muted); font-size: 0.95rem;
+        }
+        .steps-list li::before {
+            counter-increment: step; content: counter(step);
+            position: absolute; left: 0; top: 10px;
+            width: 30px; height: 30px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            color: white; font-weight: 700; font-size: 0.82rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Footer */
         footer {
             text-align: center; padding: 32px 24px; color: var(--muted); font-size: 0.85rem;
         }
         footer a { color: var(--accent); }
+
+        @media (max-width: 600px) {
+            .dl-card { padding: 36px 20px; }
+            .dl-card h2 { font-size: 1.6rem; }
+        }
     </style>
     <script>
         async function loadVersion() {
             try {
                 const r = await fetch('Update/version.json');
                 const j = await r.json();
-                document.getElementById('version').textContent = 'Versione ' + j.versionName + (j.size ? ' · ' + j.size : '');
+                const v = document.getElementById('version');
+                if (v) v.textContent = 'Versione ' + j.versionName + (j.size ? ' \u00B7 ' + j.size : '');
                 const cl = document.getElementById('changelog');
-                cl.innerHTML = '';
-                if (j.changelog) j.changelog.forEach(c => { const li = document.createElement('li'); li.textContent = c; cl.appendChild(li); });
+                if (cl && j.changelog) { cl.innerHTML = ''; j.changelog.forEach(c => { const li = document.createElement('li'); li.textContent = c; cl.appendChild(li); }); }
             } catch (e) {}
         }
         document.addEventListener('DOMContentLoaded', loadVersion);
@@ -87,23 +137,27 @@
 </head>
 <body>
 
-<div class="header">
-    <h1>Yap<span>On</span></h1>
-    <a href="index.html">← Home</a>
-</div>
+<nav>
+    <a href="index.html" class="nav-logo">
+        <img src="icon.webp" alt="YapOn">
+        <span>Yap<em>On</em></span>
+    </a>
+    <a href="index.html" class="back">&larr; Home</a>
+</nav>
 
 <div class="main">
-    <div class="download-card">
-        <div class="icon">📱</div>
+
+    <div class="dl-card">
+        <img src="icon.webp" alt="YapOn">
         <h2>Scarica YapOn</h2>
-        <p class="version" id="version">Versione 3.3 · 5.2 MB</p>
-        <a href="Update/YapOn.apk" class="btn">Scarica APK</a>
-        <p class="note">Richiede Android 8.0 o superiore</p>
+        <p class="version" id="version">Versione 3.3 &middot; 5.2 MB</p>
+        <a href="Update/YapOn.apk" class="btn-dl">&#11015; Scarica APK</a>
+        <p class="note">Richiede Android 8.0 (Oreo) o superiore</p>
     </div>
 
-    <div class="changelog">
-        <h3>Novità in questa versione</h3>
-        <ul id="changelog">
+    <div class="section-card">
+        <h3>Novità <span class="badge">v3.3</span></h3>
+        <ul class="cl-list" id="changelog">
             <li>Messaggi effimeri con timer personalizzabile</li>
             <li>Menu chat riorganizzato con sottomenu Altro</li>
             <li>Collegamento rapido sul launcher per contatti</li>
@@ -114,21 +168,21 @@
         </ul>
     </div>
 
-    <div class="instructions">
+    <div class="section-card">
         <h3>Come installare</h3>
-        <ol>
+        <ol class="steps-list">
             <li>Scarica il file APK toccando il pulsante qui sopra</li>
             <li>Apri il file scaricato sul tuo dispositivo Android</li>
-            <li>Se richiesto, abilita "Installa da fonti sconosciute" nelle impostazioni</li>
+            <li>Se richiesto, abilita "Installa da fonti sconosciute"</li>
             <li>Tocca "Installa" e attendi il completamento</li>
             <li>Apri YapOn e configura il tuo profilo</li>
         </ol>
     </div>
+
 </div>
 
 <footer>
-    <p><a href="index.html">YapOn</a> — Messaggistica privata peer-to-peer<br>
-    <a href="https://github.com/Ferrazzi/YapOn">Codice sorgente su GitHub</a></p>
+    <p><a href="index.html">YapOn</a> &mdash; Talk freely. Stay private.</p>
 </footer>
 
 </body>
