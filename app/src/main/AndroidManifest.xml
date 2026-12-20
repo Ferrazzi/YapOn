@@ -25,6 +25,7 @@
         <provider android:name=".InviteShareProvider" android:authorities="${applicationId}.invite" android:exported="false" android:grantUriPermissions="true"/>
         <provider android:name=".ClipboardMediaProvider" android:authorities="${applicationId}.clipboard" android:exported="false" android:grantUriPermissions="true"/>
         <provider android:name=".OpenAttachmentProvider" android:authorities="${applicationId}.openattachment" android:exported="false" android:grantUriPermissions="true"/>
+        <provider android:name=".AppUpdater$UpdateProvider" android:authorities="${applicationId}.update" android:exported="false" android:grantUriPermissions="true"/>
         <!-- Resume the approved listener after unlock or an app update, not in Direct Boot. -->
         <receiver android:name=".BootReceiver" android:exported="false" android:directBootAware="false">
             <intent-filter>
