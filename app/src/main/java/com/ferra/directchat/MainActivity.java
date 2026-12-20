@@ -263,6 +263,13 @@ public final class MainActivity extends Activity {
         int[] inks=night?new int[]{0xff92EADF,0xffD9C6FF,0xffF4CCB4,0xffC5E1FF,0xffDAE8B4}:new int[]{0xff005F61,0xff614B88,0xff854D32,0xff285A7E,0xff526337};
         TextView v=label(initials,size,inks[idx],true);v.setGravity(Gravity.CENTER);v.setBackground(shape(fills[idx],60));return v;
     }
+    private String lastSeenText(long ms){
+        if(ms<=0)return "";Calendar today=Calendar.getInstance(),other=Calendar.getInstance();other.setTimeInMillis(ms);
+        String time=new SimpleDateFormat("HH:mm",Locale.ITALIAN).format(new Date(ms));
+        if(today.get(Calendar.YEAR)==other.get(Calendar.YEAR)&&today.get(Calendar.DAY_OF_YEAR)==other.get(Calendar.DAY_OF_YEAR))return "Ultimo accesso oggi alle "+time;
+        today.add(Calendar.DAY_OF_YEAR,-1);if(today.get(Calendar.YEAR)==other.get(Calendar.YEAR)&&today.get(Calendar.DAY_OF_YEAR)==other.get(Calendar.DAY_OF_YEAR))return "Ultimo accesso ieri alle "+time;
+        return "Ultimo accesso "+new SimpleDateFormat("dd/MM/yy",Locale.ITALIAN).format(new Date(ms))+" alle "+time;
+    }
     private String listTime(long ms){
         if(ms<=0)return "";Calendar today=Calendar.getInstance(),other=Calendar.getInstance();other.setTimeInMillis(ms);
         if(today.get(Calendar.YEAR)==other.get(Calendar.YEAR)&&today.get(Calendar.DAY_OF_YEAR)==other.get(Calendar.DAY_OF_YEAR))return new SimpleDateFormat("HH:mm",Locale.ITALIAN).format(new Date(ms));
@@ -503,6 +510,7 @@ public final class MainActivity extends Activity {
         gap(body,14);
         LinearLayout footer=column();footer.setPadding(dp(20),dp(10),dp(20),dp(14));footer.setBackgroundColor(bg);
         layout(footer,action(w.step==SetupWizard.PAGES-1?(setupReview?"Salva configurazione":"Entra in YapOn"):"Continua",true,this::setupNext),-1,52);
+        if(w.step==SetupWizard.PAGES-1&&!setupReview){gap(footer,5);layout(footer,action("Condividi il tuo profilo",false,this::share),-1,46);}
         if(setupReview&&w.step==0){gap(footer,5);layout(footer,action("Annulla",false,this::cancelSetupReview),-1,46);}
         layout(root,footer,-1,-2);
     }
@@ -614,11 +622,13 @@ public final class MainActivity extends Activity {
             if(chats&&c.last()>0)layout(title,label(listTime(c.last()),11,c.unread>0?accent:muted,c.unread>0),-2,-2);
             if(!chats)layout(title,new Glyph(this,"chevron",muted),21,21);
             layout(details,title,-1,-2);gap(details,4);
-            LinearLayout lower=row();String previewText=chats?c.preview():(c.onion.isEmpty()?"Invito Onion necessario":Alias.shortCode(c.code));
+            LinearLayout lower=row();String activity=chats?runtime.contactActivity(c):"";
+            if(!activity.isEmpty()){TextView actLabel=label(activity,14,0xFF2E9E5A,false);actLabel.setSingleLine(true);actLabel.setEllipsize(TextUtils.TruncateAt.END);lower.addView(actLabel,new LinearLayout.LayoutParams(0,-2,1));}
+            else{String previewText=chats?c.preview():(c.onion.isEmpty()?"Invito Onion necessario":Alias.shortCode(c.code));
             ChatStore.Message last=chats&&!c.messages.isEmpty()?c.messages.get(c.messages.size()-1):null;
             if(last!=null&&last.out&&last.revocation==DeleteWire.NONE){TextView mark=label(messageMark(last),13,messageMarkColor(last),true);mark.setContentDescription(messageMarkDescription(last));layout(lower,mark,-2,-2);horizontalGap(lower,4);}
             if(last!=null&&last.attachment()&&last.revocation==DeleteWire.NONE){layout(lower,new Glyph(this,LocationPacket.MIME.equals(last.mime)?"location":last.kind.equals("PHOTO")?"image":last.kind.equals("AUDIO")?"audio":"file",muted),19,19);horizontalGap(lower,4);}
-            TextView preview=label(previewText,14,c.unread>0?ink:muted,false);preview.setSingleLine(true);preview.setEllipsize(TextUtils.TruncateAt.END);lower.addView(preview,new LinearLayout.LayoutParams(0,-2,1));
+            TextView preview=label(previewText,14,c.unread>0?ink:muted,false);preview.setSingleLine(true);preview.setEllipsize(TextUtils.TruncateAt.END);lower.addView(preview,new LinearLayout.LayoutParams(0,-2,1));}
             if(chats&&c.unread>0){horizontalGap(lower,7);TextView unread=centered(c.unread>99?"99+":String.valueOf(c.unread),11,Color.WHITE,true);unread.setMinWidth(dp(21));unread.setPadding(dp(5),0,dp(5),0);unread.setBackground(shape(primaryFill(),20));layout(lower,unread,-2,21);}
             else{TextView onlineBadge=label("●",11,accent,true);onlineBadge.setContentDescription("Online");onlineBadge.setVisibility(!c.isGroup()&&runtime.online(c)?View.VISIBLE:View.GONE);onlineLabels.put(c.code,onlineBadge);layout(lower,onlineBadge,-2,-2);}
             layout(details,lower,-1,-2);item.addView(details,new LinearLayout.LayoutParams(0,-2,1));
@@ -867,7 +877,11 @@ public final class MainActivity extends Activity {
         layout(head,iconButton("back",ink,false,"Torna alle chat",this::leaveChat),43,48);
         View headAvatar=contactAvatar(displayed,15);headAvatar.setOnClickListener(v->contactDetails(displayed));layout(head,headAvatar,43,43);horizontalGap(head,10);
         LinearLayout title=column();chatTitle=label(displayed.name,17,ink,true);chatTitle.setSingleLine(true);chatTitle.setEllipsize(TextUtils.TruncateAt.END);layout(title,chatTitle,-1,-2);
-        LinearLayout sub=row();layout(sub,new Glyph(this,"shield",accent),17,18);statusView=label("",11,accent,false);statusView.setMaxLines(2);sub.addView(statusView,new LinearLayout.LayoutParams(0,-2,1));layout(title,sub,-1,-2);head.addView(title,new LinearLayout.LayoutParams(0,-2,1));title.setOnClickListener(v->contactDetails(displayed));
+        String activity=runtime.contactActivity(displayed);
+        if(!activity.isEmpty()){TextView actSub=label(activity,12,0xFF2E9E5A,false);actSub.setSingleLine(true);layout(title,actSub,-1,-2);}
+        else if(!displayed.isGroup()&&runtime.online(displayed)){layout(title,label("Online",12,0xFF2E9E5A,false),-1,-2);}
+        else if(!displayed.isGroup()&&displayed.lastSeen>0&&runtime.shareOnline){layout(title,label(lastSeenText(displayed.lastSeen),12,muted,false),-1,-2);}
+        head.addView(title,new LinearLayout.LayoutParams(0,-2,1));title.setOnClickListener(v->contactDetails(displayed));
         if(!displayed.isGroup()&&!displayed.groupOnly&&"-".equals(displayed.inviteCap)){
             layout(head,iconButton("phone",ink,false,"Chiamata vocale",()->startCall(false)),43,48);
             layout(head,iconButton("videocam",ink,false,"Videochiamata",()->startCall(true)),43,48);
@@ -943,12 +957,12 @@ public final class MainActivity extends Activity {
         dialog.setContentView(root);showFullScreenDialog(dialog);
     }
     private Dialog fullScreenDialog(){
-        Dialog d=new Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen);d.setCancelable(true);
+        Dialog d=new Dialog(this,android.R.style.Theme_DeviceDefault_NoActionBar);d.setCancelable(true);
         d.setOnDismissListener(x->{getWindow().setStatusBarColor(bg);getWindow().getDecorView().setSystemUiVisibility(night?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);});
         return d;
     }
     private void showFullScreenDialog(Dialog d){
-        d.show();if(d.getWindow()!=null){d.getWindow().setStatusBarColor(headerColor);d.getWindow().setNavigationBarColor(bg);d.getWindow().getDecorView().setSystemUiVisibility(0);}
+        d.show();if(d.getWindow()!=null){d.getWindow().setLayout(-1,-1);d.getWindow().setStatusBarColor(headerColor);d.getWindow().setNavigationBarColor(bg);d.getWindow().getDecorView().setSystemUiVisibility(0);}
     }
     private LinearLayout detailActionBtn(String icon,String lbl,Runnable run){
         LinearLayout col=column();col.setGravity(Gravity.CENTER_HORIZONTAL);col.setOnClickListener(v->run.run());
@@ -1176,7 +1190,9 @@ public final class MainActivity extends Activity {
             if(!m.attachment()&&ChatRuntime.pendingSend(m)){
                 TextView queued=label("",11,muted,false);queued.setMaxWidth(dp(Math.min(320,Math.max(125,(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density-50)*.70f))));layout(card,queued,-2,-2);progressViews.put(m.id,queued);updateTransferProgress(m);
             }
-            LinearLayout stamp=row();stamp.setGravity(Gravity.RIGHT);TextView time=label(format.format(new Date(m.time)),11,muted,false);time.setSingleLine(true);layout(stamp,time,-2,-2);
+            LinearLayout stamp=row();stamp.setGravity(Gravity.RIGHT);
+            if(displayed.ephemeralTimer>0){Glyph timerIcon=new Glyph(this,"timer",muted);layout(stamp,timerIcon,13,13);horizontalGap(stamp,3);}
+            TextView time=label(format.format(new Date(m.time)),11,muted,false);time.setSingleLine(true);layout(stamp,time,-2,-2);
             if(m.out&&m.revocation==DeleteWire.NONE){horizontalGap(stamp,4);TextView ticks=label(messageMark(m),12,messageMarkColor(m),true);ticks.setContentDescription(messageMarkDescription(m));layout(stamp,ticks,-2,-2);}
             layout(card,stamp,-1,-2);if(displayed.isGroup()&&m.out&&m.revocation==DeleteWire.NONE){layout(card,label(runtime.groupDelivery(displayed,m),10,muted,false),-2,-2);}String reactions=m.reactionSummary();if(!reactions.isEmpty()&&m.revocation==DeleteWire.NONE){TextView r=label(reactions,14,ink,true);r.setBackground(shape(secondary,12));r.setPadding(dp(7),dp(3),dp(7),dp(3));layout(card,r,-2,-2);}
             bindMessageMenu(card,contact,m);boolean checked=selectedIds.contains(m.id);
@@ -1937,14 +1953,39 @@ public final class MainActivity extends Activity {
             }).setNegativeButton("Annulla",null).show();
     }
     private void ephemeralPicker(ChatStore.Contact c){
-        long current=c.ephemeralTimer;
-        String[] labels={"24 ore","7 giorni","90 giorni","No"};
-        long[] values={86400000L,604800000L,7776000000L,0L};
-        int checked=3;for(int i=0;i<values.length;i++)if(values[i]==current){checked=i;break;}
-        dialogBuilder().setTitle("Messaggi effimeri").setSingleChoiceItems(labels,checked,(d,which)->{
-            d.dismiss();runtime.setEphemeralTimer(c,values[which]);render();
-            showError(values[which]==0?"Messaggi effimeri disattivati":"I messaggi spariranno dopo "+labels[which]);
-        }).setNegativeButton("Annulla",null).show();
+        long current=c.ephemeralTimer;long[] values={0L,86400000L,604800000L,7776000000L};
+        String[] labels={"No","24 ore","7 giorni","90 giorni"};
+        String[] descs={"I messaggi non vengono eliminati automaticamente","I messaggi spariscono dopo 24 ore","I messaggi spariscono dopo 7 giorni","I messaggi spariscono dopo 90 giorni"};
+        int sel=0;for(int i=0;i<values.length;i++)if(values[i]==current){sel=i;break;}final int[] selected={sel};
+        LinearLayout root=column();root.setBackgroundColor(bg);
+        LinearLayout top=row();top.setPadding(dp(12),dp(6),dp(12),dp(6));top.setBackgroundColor(bg);
+        layout(top,iconButton("back",ink,false,"Chiudi",()->{if(root.getTag()instanceof Dialog)((Dialog)root.getTag()).dismiss();}),43,48);
+        top.addView(label("Messaggi effimeri",19,ink,true),new LinearLayout.LayoutParams(0,-2,1));
+        root.addView(top,new LinearLayout.LayoutParams(-1,-2));
+        ScrollView scroll=new ScrollView(this);LinearLayout body=column();body.setPadding(dp(24),dp(16),dp(24),dp(24));
+        Glyph icon=new Glyph(this,"timer",accent);icon.setBackground(shape(mint,24));layout(body,icon,72,72);gap(body,16);
+        layout(body,label("Messaggi effimeri",24,ink,true),-1,-2);gap(body,10);
+        layout(body,label("Quando attivi i messaggi effimeri, i messaggi inviati e ricevuti in questa chat verranno eliminati automaticamente dopo il periodo scelto. Questa impostazione si applica a tutti i messaggi della conversazione.",14,muted,false),-1,-2);gap(body,20);
+        LinearLayout options=column();options.setBackground(outline(surface,edge,16));options.setPadding(dp(4),dp(4),dp(4),dp(4));
+        for(int i=0;i<labels.length;i++){final int idx=i;
+            LinearLayout opt=row();opt.setPadding(dp(14),dp(14),dp(14),dp(14));opt.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout text=column();layout(text,label(labels[i],16,ink,true),-1,-2);layout(text,label(descs[i],13,muted,false),-1,-2);
+            opt.addView(text,new LinearLayout.LayoutParams(0,-2,1));
+            View radio=new View(this);int sz=dp(22);radio.setMinimumWidth(sz);radio.setMinimumHeight(sz);
+            radio.setBackground(shape(selected[0]==i?accent:edge,11));if(selected[0]==i){radio.setForeground(shape(Color.WHITE,6));radio.setForegroundGravity(Gravity.CENTER);}
+            layout(opt,radio,22,22);
+            opt.setOnClickListener(v->{selected[0]=idx;runtime.setEphemeralTimer(c,values[idx]);
+                showError(values[idx]==0?"Messaggi effimeri disattivati":"I messaggi spariranno dopo "+labels[idx]);
+                if(root.getTag()instanceof Dialog)((Dialog)root.getTag()).dismiss();render();});
+            layout(options,opt,-1,-2);
+            if(i<labels.length-1){View line=new View(this);line.setBackgroundColor(edge);layout(options,line,-1,1);}
+        }
+        layout(body,options,-1,-2);gap(body,16);
+        layout(body,label("I messaggi già presenti nella chat non vengono eliminati retroattivamente quando si cambia l'impostazione.",13,muted,false),-1,-2);
+        scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        AlertDialog d=new AlertDialog.Builder(this).setView(root).create();root.setTag(d);
+        if(d.getWindow()!=null){d.getWindow().setLayout(-1,-1);d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);d.getWindow().setStatusBarColor(bg);d.getWindow().getDecorView().setSystemUiVisibility(night?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}
+        d.show();
     }
     private void addLauncherShortcut(ChatStore.Contact c){
         if(Build.VERSION.SDK_INT<Build.VERSION_CODES.O){showError("Non supportato su questa versione di Android.");return;}
@@ -1985,19 +2026,30 @@ public final class MainActivity extends Activity {
         wallpaperDarkMode=night;boolean dark=wallpaperDarkMode;
         Dialog dialog=fullScreenDialog();
         LinearLayout root=column();root.setBackgroundColor(bg);
-        LinearLayout header=row();header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(4),dp(8),dp(16),dp(8));header.setBackgroundColor(surface);
-        Glyph back=new Glyph(this,"back",ink);back.setPadding(dp(12),dp(12),dp(12),dp(12));back.setOnClickListener(v->dialog.dismiss());layout(header,back,48,48);
-        TextView title=label("Tema della chat",18,ink,true);title.setPadding(dp(8),0,0,0);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout header=row();header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(4),dp(8),dp(16),dp(8));header.setBackgroundColor(headerColor);
+        Glyph back=new Glyph(this,"back",Color.WHITE);back.setPadding(dp(12),dp(12),dp(12),dp(12));back.setOnClickListener(v->dialog.dismiss());layout(header,back,48,48);
+        TextView title=label("Tema della chat",18,Color.WHITE,true);title.setPadding(dp(8),0,0,0);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         layout(root,header,-1,-2);
-        FrameLayout content=new FrameLayout(this);
+        FrameLayout preview=new FrameLayout(this);preview.setMinimumHeight(dp(160));
+        int bubbleColor=dark?runtime.bubbleDark:runtime.bubbleLight;int defBubble=hex(dark?"#1F4D4B":"#C9F0E7");int bc=bubbleColor!=-1?bubbleColor:defBubble;
+        int wpColor=dark?runtime.wallpaperDark:runtime.wallpaperLight;int wpStyle=dark?runtime.wallpaperStyleDark:runtime.wallpaperStyleLight;
+        String wpImage=dark?runtime.wallpaperImageDark:runtime.wallpaperImageLight;
+        if(wpImage!=null&&!wpImage.isEmpty()){try{Bitmap bmp=BitmapFactory.decodeFile(wpImage);if(bmp!=null){android.widget.ImageView iv=new android.widget.ImageView(this);iv.setImageBitmap(bmp);iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);preview.addView(iv,new FrameLayout.LayoutParams(-1,-1));}}catch(Exception ignored){}}
+        else{preview.setBackground(new VeyloWallpaper(wpColor!=-1?wpColor:chatBg,dark,getResources().getDisplayMetrics().density,wpColor!=-1?wpStyle:VeyloWallpaper.STYLE_MESH));}
+        LinearLayout chatPreview=column();chatPreview.setPadding(dp(16),dp(16),dp(16),dp(16));
+        LinearLayout inRow=row();inRow.setGravity(Gravity.LEFT);TextView inMsg=label("Ciao, come stai? \uD83D\uDE0A",14,ink,false);inMsg.setBackground(shape(surface,16));inMsg.setPadding(dp(12),dp(8),dp(12),dp(8));layout(inRow,inMsg,-2,-2);layout(chatPreview,inRow,-1,-2);gap(chatPreview,6);
+        LinearLayout outRow=row();outRow.setGravity(Gravity.RIGHT);TextView outMsg=label("Tutto bene, grazie!",14,isLightColor(bc)?0xFF15243C:Color.WHITE,false);outMsg.setBackground(shape(bc,16));outMsg.setPadding(dp(12),dp(8),dp(12),dp(8));layout(outRow,outMsg,-2,-2);layout(chatPreview,outRow,-1,-2);gap(chatPreview,6);
+        LinearLayout inRow2=row();inRow2.setGravity(Gravity.LEFT);TextView inMsg2=label("Ci vediamo stasera?",14,ink,false);inMsg2.setBackground(shape(surface,16));inMsg2.setPadding(dp(12),dp(8),dp(12),dp(8));layout(inRow2,inMsg2,-2,-2);layout(chatPreview,inRow2,-1,-2);
+        preview.addView(chatPreview,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
+        layout(root,preview,-1,dp(180));
         LinearLayout tabBar=row();tabBar.setBackgroundColor(surface);tabBar.setGravity(Gravity.CENTER);
         TextView tabBubble=label("Bolla della chat",14,ink,true);tabBubble.setGravity(Gravity.CENTER);tabBubble.setPadding(dp(16),dp(12),dp(16),dp(12));
         TextView tabBg=label("Sfondo",14,muted,true);tabBg.setGravity(Gravity.CENTER);tabBg.setPadding(dp(16),dp(12),dp(16),dp(12));
-        View indicator=new View(this);indicator.setBackgroundColor(accent);
         LinearLayout tabBubbleWrap=column();tabBubbleWrap.setGravity(Gravity.CENTER_HORIZONTAL);tabBubbleWrap.addView(tabBubble);View ind1=new View(this);ind1.setBackgroundColor(accent);tabBubbleWrap.addView(ind1,new LinearLayout.LayoutParams(-1,dp(3)));
         LinearLayout tabBgWrap=column();tabBgWrap.setGravity(Gravity.CENTER_HORIZONTAL);tabBgWrap.addView(tabBg);View ind2=new View(this);ind2.setBackgroundColor(Color.TRANSPARENT);tabBgWrap.addView(ind2,new LinearLayout.LayoutParams(-1,dp(3)));
         tabBar.addView(tabBubbleWrap,new LinearLayout.LayoutParams(0,-2,1));tabBar.addView(tabBgWrap,new LinearLayout.LayoutParams(0,-2,1));
         layout(root,tabBar,-1,-2);
+        FrameLayout content=new FrameLayout(this);
         Runnable[] showTab={null,null};
         showTab[0]=()->{content.removeAllViews();content.addView(buildBubbleTab(dark,dialog));tabBubble.setTextColor(ink);tabBg.setTextColor(muted);ind1.setBackgroundColor(accent);ind2.setBackgroundColor(Color.TRANSPARENT);};
         showTab[1]=()->{content.removeAllViews();content.addView(buildBackgroundTab(dark,dialog));tabBubble.setTextColor(muted);tabBg.setTextColor(ink);ind1.setBackgroundColor(Color.TRANSPARENT);ind2.setBackgroundColor(accent);};
@@ -2120,7 +2172,8 @@ public final class MainActivity extends Activity {
             layout(card,label("Chi riceve il QR o il link può chiederti di chattare. Condividilo solo con una persona fidata.",13,muted,false),-1,-2);gap(card,8);
             layout(card,action("Condividi QR come immagine",true,()->externalInvite(()->shareQr(invite))),-1,-2);gap(card,8);
             layout(card,action("Condividi link",false,()->externalInvite(()->{try{startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,link),"Condividi invito"));}catch(Exception e){showError("Condivisione non disponibile.");}})),-1,-2);gap(card,8);
-            layout(card,action("Copia link",false,()->copyPrivate(link)),-1,-2);
+            layout(card,action("Copia link",false,()->copyPrivate(link)),-1,-2);gap(card,8);
+            layout(card,action("Invia via SMS",false,()->externalInvite(()->{try{startActivity(new Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:")).putExtra("sms_body","Chatta con me su YapOn!\n"+link));}catch(Exception e){showError("SMS non disponibile.");}})),-1,-2);
             dialogBuilder().setTitle("Il mio invito privato").setView(card).setPositiveButton("Chiudi",null).show();
         }catch(Exception e){showError("Invito non disponibile.");}
     }

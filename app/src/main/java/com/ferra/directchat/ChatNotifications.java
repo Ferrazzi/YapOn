@@ -23,6 +23,16 @@ final class ChatNotifications {
         preview.setDescription("Nome del mittente e contenuto ricevuto, se abilitato in YapOn.");preview.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         manager.createNotificationChannel(connection);manager.createNotificationChannel(messages);manager.createNotificationChannel(preview);
     }
+    void updateChannelSound(String soundUri){
+        android.media.AudioAttributes attr=new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+        Uri sound=soundUri!=null&&!soundUri.isEmpty()?Uri.parse(soundUri):android.provider.Settings.System.DEFAULT_NOTIFICATION_URI;
+        manager.deleteNotificationChannel(MESSAGE_CHANNEL);manager.deleteNotificationChannel(PREVIEW_CHANNEL);
+        NotificationChannel messages=new NotificationChannel(MESSAGE_CHANNEL,"Avvisi privati",NotificationManager.IMPORTANCE_DEFAULT);
+        messages.setDescription("Messaggi, richieste e trasferimenti senza anteprima.");messages.setLockscreenVisibility(Notification.VISIBILITY_SECRET);messages.setSound(sound,attr);
+        NotificationChannel preview=new NotificationChannel(PREVIEW_CHANNEL,"Messaggi con anteprima",NotificationManager.IMPORTANCE_DEFAULT);
+        preview.setDescription("Nome del mittente e contenuto ricevuto, se abilitato in YapOn.");preview.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);preview.setSound(sound,attr);
+        manager.createNotificationChannel(messages);manager.createNotificationChannel(preview);
+    }
     private static String token(Context c){
         SharedPreferences p=c.getSharedPreferences("private_notification_route",Context.MODE_PRIVATE);String token=p.getString("token",null);
         if(token==null){token=UUID.randomUUID().toString();if(!p.edit().putString("token",token).commit())throw new IllegalStateException("Notification route unavailable");}

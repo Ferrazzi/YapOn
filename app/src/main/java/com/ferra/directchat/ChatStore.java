@@ -23,7 +23,7 @@ final class ChatStore {
     static final class Contact{
         String code,name,identity="",onion="",inviteCap="-",avatar="",avatarHash="",avatarSent="";long avatarSize;int unread;boolean chatVisible=true;final LinkedHashSet<String> deletedIds=new LinkedHashSet<>(),pendingRevokes=new LinkedHashSet<>(),revokedIds=new LinkedHashSet<>();boolean revokeBlocked,groupOnly;String cachedGroupBundle,cachedGroupDigest;void invalidateGroupSync(){cachedGroupBundle=cachedGroupDigest=null;}GroupWire.Roster group;int groupState=GroupWire.PENDING;
         String notificationSound="";
-        long ephemeralTimer;
+        long ephemeralTimer,lastSeen;
         final LinkedHashMap<String,String> groupDecisions=new LinkedHashMap<>(),groupSyncAcks=new LinkedHashMap<>();
         final LinkedHashMap<String,LinkedHashSet<String>> groupRevokes=new LinkedHashMap<>();
         boolean isGroup(){return group!=null;}
@@ -48,7 +48,7 @@ final class ChatStore {
             Contact c=new Contact(j.getString("code"),j.getString("name"));c.identity=j.optString("identity","");c.onion=j.optString("onion","");c.inviteCap=j.optString("inviteCap","-");c.avatar=j.optString("avatar","");c.avatarHash=j.optString("avatarHash","");c.avatarSize=j.optLong("avatarSize",0);c.avatarSent=j.optString("avatarSent","");c.unread=Math.max(0,Math.min(2000,j.optInt("unread",0)));c.name=ContactProfile.storedName(c.code,c.name,j.optBoolean("customName",false),!j.optString("groupRoster","").isEmpty());c.chatVisible=j.optBoolean("chatVisible",true);JSONArray deleted=j.optJSONArray("deletedIds");if(deleted!=null)for(int n=0;n<deleted.length();n++)c.deletedIds.add(deleted.getString(n));
             c.revokeBlocked=j.optBoolean("revokeBlocked",false);JSONArray revokes=j.optJSONArray("pendingRevokes");if(revokes!=null)for(int n=0;n<Math.min(2000,revokes.length());n++){try{c.pendingRevokes.add(FileWire.uuid(revokes.getString(n)));}catch(Exception ignored){}}
             JSONArray revoked=j.optJSONArray("revokedIds");if(revoked!=null)for(int n=0;n<Math.min(DeleteWire.MAX_REVOKED,revoked.length());n++){try{c.revokedIds.add(FileWire.uuid(revoked.getString(n)));}catch(Exception ignored){}}
-            c.groupOnly=j.optBoolean("groupOnly",false);c.notificationSound=j.optString("notificationSound","");c.ephemeralTimer=j.optLong("ephemeralTimer",0);
+            c.groupOnly=j.optBoolean("groupOnly",false);c.notificationSound=j.optString("notificationSound","");c.ephemeralTimer=j.optLong("ephemeralTimer",0);c.lastSeen=j.optLong("lastSeen",0);
             String roster=j.optString("groupRoster","");
             if(!roster.isEmpty()){
                 c.group=GroupWire.parse(roster);if(!c.code.equals(GroupWire.code(c.group.id)))throw new SecurityException("Invalid stored group");
@@ -68,7 +68,7 @@ final class ChatStore {
     Contact find(String code){for(Contact c:contacts)if(c.code.equals(code))return c;return null;}
     void save()throws Exception{
         JSONArray list=new JSONArray();for(Contact c:contacts){JSONArray arr=new JSONArray();for(Message m:c.messages)arr.put(m.json(c.group));
-            list.put(new JSONObject().put("code",c.code).put("name",c.name).put("identity",c.identity).put("onion",c.onion).put("inviteCap",c.inviteCap).put("avatar",c.avatar).put("avatarHash",c.avatarHash).put("avatarSize",c.avatarSize).put("avatarSent",c.avatarSent).put("chatVisible",c.chatVisible).put("unread",c.unread).put("deletedIds",new JSONArray(c.deletedIds)).put("pendingRevokes",new JSONArray(c.pendingRevokes)).put("revokeBlocked",c.revokeBlocked).put("revokedIds",new JSONArray(c.revokedIds)).put("groupOnly",c.groupOnly).put("groupRoster",c.isGroup()?c.group.encoded:"").put("groupState",c.groupState).put("groupDecisions",map(c.groupDecisions)).put("groupSyncAcks",map(c.groupSyncAcks)).put("groupRevokes",revokes(c)).put("notificationSound",c.notificationSound).put("ephemeralTimer",c.ephemeralTimer).put("messages",arr));
+            list.put(new JSONObject().put("code",c.code).put("name",c.name).put("identity",c.identity).put("onion",c.onion).put("inviteCap",c.inviteCap).put("avatar",c.avatar).put("avatarHash",c.avatarHash).put("avatarSize",c.avatarSize).put("avatarSent",c.avatarSent).put("chatVisible",c.chatVisible).put("unread",c.unread).put("deletedIds",new JSONArray(c.deletedIds)).put("pendingRevokes",new JSONArray(c.pendingRevokes)).put("revokeBlocked",c.revokeBlocked).put("revokedIds",new JSONArray(c.revokedIds)).put("groupOnly",c.groupOnly).put("groupRoster",c.isGroup()?c.group.encoded:"").put("groupState",c.groupState).put("groupDecisions",map(c.groupDecisions)).put("groupSyncAcks",map(c.groupSyncAcks)).put("groupRevokes",revokes(c)).put("notificationSound",c.notificationSound).put("ephemeralTimer",c.ephemeralTimer).put("lastSeen",c.lastSeen).put("messages",arr));
         }
         vault.put("chats",SignalCrypto.bytes(list.toString()));
     }

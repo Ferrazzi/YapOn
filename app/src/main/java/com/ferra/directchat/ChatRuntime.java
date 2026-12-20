@@ -361,7 +361,7 @@ final class ChatRuntime implements MediaActions.Host {
         if(dark)bubbleDark=-1;else bubbleLight=-1;changedState();
     }
     File wallpaperDir(){File d=new File(context.getNoBackupFilesDir(),"wallpapers");if(!d.exists())d.mkdirs();return d;}
-    void setNotificationSound(String uri)throws Exception{vault.put("notification_sound",SignalCrypto.bytes(uri));notificationSoundUri=uri;changedState();}
+    void setNotificationSound(String uri)throws Exception{vault.put("notification_sound",SignalCrypto.bytes(uri));notificationSoundUri=uri;notices.updateChannelSound(uri);changedState();}
     void setContactNotificationSound(ChatStore.Contact c,String uri)throws Exception{c.notificationSound=uri;if(!persist())throw new IllegalStateException();changedState();}
     String effectiveSound(ChatStore.Contact c){if(!c.notificationSound.isEmpty()&&!"default".equals(c.notificationSound))return c.notificationSound;return notificationSoundUri;}
     void transferNotice(String code,boolean ok){if(transferAlerts)notices.transfer(code,ok);}
@@ -393,7 +393,7 @@ final class ChatRuntime implements MediaActions.Host {
         if(names.size()>1)return names.size()+(mixed?" partecipanti attivi…":kind==ActivityWire.TYPING?" stanno scrivendo…":kind==ActivityWire.RECORDING?" stanno registrando audio…":" stanno inviando allegati…");
         return "";
     }
-    boolean online(ChatStore.Contact c){Session s=c==null?null:sessions.get(c.code);return s!=null&&connected(c)&&StatusWire.online(shareOnline,s.remotePresence,s.remoteOpen,s.remoteStatusAt,SystemClock.elapsedRealtime());}
+    boolean online(ChatStore.Contact c){Session s=c==null?null:sessions.get(c.code);boolean on=s!=null&&connected(c)&&StatusWire.online(shareOnline,s.remotePresence,s.remoteOpen,s.remoteStatusAt,SystemClock.elapsedRealtime());if(on)c.lastSeen=System.currentTimeMillis();return on;}
     boolean onlineKnown(ChatStore.Contact c){Session s=c==null?null:sessions.get(c.code);return shareOnline&&s!=null&&connected(c)&&s.remotePresence&&s.remoteKnown&&SystemClock.elapsedRealtime()-s.remoteStatusAt<=50000;}
     private boolean hasReceipts(ChatStore.Contact c){if(!readReceipts)return false;for(ChatStore.Message m:c.messages)if(!m.out&&m.receiptPending)return true;return false;}
     private void discardReceipts(ChatStore.Contact c){ArrayList<ChatStore.Message> pending=new ArrayList<>();for(ChatStore.Message m:c.messages)if(m.receiptPending){pending.add(m);m.receiptPending=false;}if(!pending.isEmpty()&&!persist())for(ChatStore.Message m:pending)m.receiptPending=true;}
