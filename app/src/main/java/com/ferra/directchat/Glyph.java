@@ -92,6 +92,9 @@ final class Glyph extends View {
                 c.drawCircle(12,13,3.5f,p);
                 path(c,7,10,10,7);path(c,10,7,13,10);
                 path(c,17,16,14,19);path(c,14,19,11,16);break;}
+            case "arrow_down":path(c,12,5,12,19,7,14);path(c,12,19,17,14);break;
+            case "timer":c.drawCircle(12,13,8.5f,p);path(c,12,13,12,8);path(c,12,13,16,13);path(c,10,3,14,3);path(c,19,6,21,8);break;
+            case "shortcut":path(c,3,3,3,15,12,21,21,15,21,3,3,3);path(c,12,8,12,15);path(c,9,11,12,8,15,11);break;
         }c.restore();
     }
 }

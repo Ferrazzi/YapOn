@@ -2,6 +2,8 @@ package com.ferra.directchat;
 
 import android.app.*;
 import android.content.*;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
 import android.graphics.*;
 import android.media.Ringtone;
@@ -124,6 +126,7 @@ public final class MainActivity extends Activity {
             try{TorInvite invite=InviteLink.parse(raw);closeAttachmentGallery();importInvite(invite);}catch(Exception e){showError("Link invito non valido o firma errata.");}
             return;
         }
+        if("OPEN_CHAT".equals(i.getAction())){String code=i.getStringExtra("contact");i.setAction(Intent.ACTION_MAIN);i.removeExtra("contact");if(code!=null){ChatStore.Contact c=store.find(code);if(c!=null){closeAttachmentGallery();openContact(c.code,c.name);}}return;}
         handleNotification(i);
     }
     private void handleNotification(Intent i){
@@ -862,7 +865,10 @@ public final class MainActivity extends Activity {
             layout(head,iconButton("videocam",ink,false,"Videochiamata",()->startCall(true)),43,48);
         }
         Glyph chatMore=iconButton("more",ink,false,"Menu conversazione",()->{});chatMore.setOnClickListener(v->chatMenu(v));layout(head,chatMore,43,48);layout(root,head,-1,-2);line(root);updateStatus();
-        messageScroll=new ScrollView(this);messageScroll.setFillViewport(true);messageScroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->scheduleVisibleScan());messageScroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->{
+        messageScroll=new ScrollView(this);messageScroll.setFillViewport(true);
+        View scrollDownBtn=buildScrollDownButton();
+        messageScroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->{scheduleVisibleScan();if(messageList!=null){boolean atBottom=messageList.getHeight()-messageScroll.getHeight()-y<dp(80);scrollDownBtn.setVisibility(atBottom?View.GONE:View.VISIBLE);}});
+        messageScroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->{
             if(v==messageScroll&&messageList!=null&&ob>ot&&b-t!=ob-ot&&messageList.getHeight()-(ob-ot)-messageScroll.getScrollY()<dp(50))
                 messageScroll.scrollTo(0,Math.max(0,messageList.getHeight()-messageScroll.getHeight()));
             scheduleVisibleScan();
@@ -871,7 +877,10 @@ public final class MainActivity extends Activity {
             try{Bitmap bmp=BitmapFactory.decodeFile(wpImage);if(bmp!=null){android.graphics.drawable.BitmapDrawable bd=new android.graphics.drawable.BitmapDrawable(getResources(),bmp);bd.setGravity(Gravity.FILL);messageScroll.setBackground(bd);}else throw new Exception();}
             catch(Exception e){messageScroll.setBackground(new VeyloWallpaper(chatBg,night,getResources().getDisplayMetrics().density,VeyloWallpaper.STYLE_MESH));}
         }else{int wpColor=night?runtime.wallpaperDark:runtime.wallpaperLight;int wpStyle=night?runtime.wallpaperStyleDark:runtime.wallpaperStyleLight;messageScroll.setBackground(new VeyloWallpaper(wpColor!=-1?wpColor:chatBg,night,getResources().getDisplayMetrics().density,wpColor!=-1?wpStyle:VeyloWallpaper.STYLE_MESH));}}messageList=column();messageList.setPadding(dp(12),dp(8),dp(12),dp(10));messageScroll.addView(messageList);
-        root.addView(messageScroll,new LinearLayout.LayoutParams(-1,0,1));refreshMessages();
+        FrameLayout chatArea=new FrameLayout(this);chatArea.addView(messageScroll,new FrameLayout.LayoutParams(-1,-1));
+        FrameLayout.LayoutParams fabLp=new FrameLayout.LayoutParams(dp(40),dp(40),Gravity.BOTTOM|Gravity.RIGHT);fabLp.setMargins(0,0,dp(12),dp(12));
+        chatArea.addView(scrollDownBtn,fabLp);scrollDownBtn.setVisibility(View.GONE);
+        root.addView(chatArea,new LinearLayout.LayoutParams(-1,0,1));refreshMessages();
         final ChatStore.Contact typingContact=displayed;composerContact=displayed.code;
         dynamicComposer=new DynamicComposer(this,night,surface,ink,muted,edge,accent,primaryFill(),secondary,danger,chatBg,
             drafts.getOrDefault(composerContact,""),videoCompose,recentEmoji,new DynamicComposer.Actions(){
@@ -1799,7 +1808,7 @@ public final class MainActivity extends Activity {
     private void openContact(String full,String name){
         picker=null;
         stopAudio();historyLimit=250;ChatStore.Contact c=store.find(full);if(c!=null&&c.groupOnly)return;if(c!=null&&c.isGroup()&&c.groupState!=GroupWire.ACTIVE){if(c.groupState==GroupWire.PENDING)groupInvitation(c);return;}if(c==null)return;
-        c.chatVisible=true;persist();displayed=c;screen=CHATS;
+        c.chatVisible=true;runtime.cleanupEphemeral(c);persist();displayed=c;screen=CHATS;
         if(!notificationMessage.isEmpty())for(int i=0;i<c.messages.size();i++)if(c.messages.get(i).id.equals(notificationMessage)){historyLimit=Math.max(historyLimit,c.messages.size()-i);break;}
         connect(c);render();
     }
@@ -1839,25 +1848,82 @@ public final class MainActivity extends Activity {
         }
         menu.show(anchor);
     }
+    private View buildScrollDownButton(){
+        GradientDrawable bg=new GradientDrawable();bg.setShape(GradientDrawable.OVAL);bg.setColor(night?0xCC192936:0xCCFFFFFF);bg.setStroke(dp(1),night?0xff30424E:0xffE3E9EA);
+        Glyph arrow=new Glyph(this,"arrow_down",night?0xffEAF2F5:0xff15243C);arrow.setBackground(bg);arrow.setElevation(dp(4));
+        arrow.setOnClickListener(v->{if(messageScroll!=null&&messageList!=null)messageScroll.smoothScrollTo(0,messageList.getHeight());});
+        return arrow;
+    }
     private void chatMenu(View anchor){
         ChatStore.Contact c=displayed;if(c==null)return;
         YapOnMenu menu=newActionMenu();
         if(c.isGroup()){
             menu.add("info","Info gruppo",validContact(c,()->groupDetails(c)))
-                .add("refresh","Riprova Tor",validContact(c,()->runtime.retry(c)))
-                .add("image","Tema chat",this::wallpaperPicker).divider()
-                .danger("trash","Cancella chat",validContact(c,()->deleteChat(c,false)))
-                .danger("exit","Abbandona gruppo",validContact(c,()->leaveGroup(c)));
+                .add("timer","Messaggi effimeri",validContact(c,()->ephemeralPicker(c)))
+                .add("image","Tema della chat",this::wallpaperPicker)
+                .sub("more","Altro",()->chatMenuAltro(anchor,c));
         }else{
-            menu.add("refresh","Riprova Tor",validContact(c,()->{runtime.retry(c);if(!runtime.consent)askConsent();}))
-                .add("info","Dettagli connessione",validContact(c,()->connectionDiagnostics(c)))
-                .add("shield","Verifica identità",validContact(c,()->showIdentity(c)));
-            if(runtime.directIntroPeer(c))menu.divider().add("person_add","Presenta un contatto",validContact(c,()->presentTo(c))).add("contacts","Chiedi un contatto",validContact(c,()->confirmAskIntro(c)));
-            menu.divider().add("image","Tema chat",this::wallpaperPicker)
-                .danger("trash","Cancella chat",validContact(c,()->deleteChat(c,false)))
-                .danger("person_remove","Elimina contatto",validContact(c,()->deleteChat(c,true)));
+            menu.add("profile","Visualizza contatto",validContact(c,()->contactDetails(c)))
+                .add("timer","Messaggi effimeri",validContact(c,()->ephemeralPicker(c)))
+                .add("image","Tema della chat",this::wallpaperPicker)
+                .sub("more","Altro",()->chatMenuAltro(anchor,c));
         }
         menu.show(anchor);
+    }
+    private void chatMenuAltro(View anchor,ChatStore.Contact c){
+        YapOnMenu sub=newActionMenu();
+        if(c.isGroup()){
+            sub.add("refresh","Riprova Tor",validContact(c,()->runtime.retry(c)))
+                .add("shortcut","Aggiungi collegamento",validContact(c,()->addLauncherShortcut(c)))
+                .divider()
+                .danger("trash","Svuota chat",validContact(c,()->clearChat(c)))
+                .danger("exit","Abbandona gruppo",validContact(c,()->leaveGroup(c)));
+        }else{
+            sub.add("refresh","Riprova Tor",validContact(c,()->{runtime.retry(c);if(!runtime.consent)askConsent();}))
+                .add("info","Dettagli connessione",validContact(c,()->connectionDiagnostics(c)))
+                .add("shield","Verifica identità",validContact(c,()->showIdentity(c)));
+            if(runtime.directIntroPeer(c))sub.divider().add("person_add","Presenta un contatto",validContact(c,()->presentTo(c))).add("contacts","Chiedi un contatto",validContact(c,()->confirmAskIntro(c)));
+            sub.divider().add("shortcut","Aggiungi collegamento",validContact(c,()->addLauncherShortcut(c)))
+                .divider()
+                .danger("trash","Svuota chat",validContact(c,()->clearChat(c)))
+                .danger("person_remove","Elimina contatto",validContact(c,()->deleteChat(c,true)));
+        }
+        sub.show(anchor);
+    }
+    private void clearChat(ChatStore.Contact c){
+        dialogBuilder().setTitle("Svuotare la chat?").setMessage("Elimina tutti i messaggi di questa chat. Il contatto resta nella rubrica.")
+            .setPositiveButton("Svuota",(d,w)->{
+                ArrayList<ChatStore.Message> old=new ArrayList<>(c.messages);int unreadBefore=c.unread;
+                for(ChatStore.Message m:c.messages)if(!m.out)c.deletedIds.add(m.id);while(c.deletedIds.size()>2000)c.deletedIds.remove(c.deletedIds.iterator().next());
+                c.messages.clear();c.unread=0;
+                if(!persist()){c.messages.addAll(old);c.unread=unreadBefore;return;}
+                stopAudio();for(ChatStore.Message m:old)if(m.attachment()){ClipboardMediaProvider.invalidate(m.blob);OpenAttachmentProvider.invalidate(m.blob);runtime.deleteBlobIfUnused(m.blob);thumbs.evictAll();audioAnalysis.remove(m.blob);}
+                render();
+            }).setNegativeButton("Annulla",null).show();
+    }
+    private void ephemeralPicker(ChatStore.Contact c){
+        long current=c.ephemeralTimer;
+        String[] labels={"24 ore","7 giorni","90 giorni","No"};
+        long[] values={86400000L,604800000L,7776000000L,0L};
+        int checked=3;for(int i=0;i<values.length;i++)if(values[i]==current){checked=i;break;}
+        dialogBuilder().setTitle("Messaggi effimeri").setSingleChoiceItems(labels,checked,(d,which)->{
+            d.dismiss();runtime.setEphemeralTimer(c,values[which]);render();
+            showError(values[which]==0?"Messaggi effimeri disattivati":"I messaggi spariranno dopo "+labels[which]);
+        }).setNegativeButton("Annulla",null).show();
+    }
+    private void addLauncherShortcut(ChatStore.Contact c){
+        if(Build.VERSION.SDK_INT<Build.VERSION_CODES.O){showError("Non supportato su questa versione di Android.");return;}
+        ShortcutManager sm=getSystemService(ShortcutManager.class);
+        if(sm==null||!sm.isRequestPinShortcutSupported()){showError("Il launcher non supporta i collegamenti.");return;}
+        Intent chat=new Intent(this,MainActivity.class);chat.setAction("OPEN_CHAT");chat.putExtra("contact",c.code);chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int s=dp(108);Bitmap bmp=Bitmap.createBitmap(s,s,Bitmap.Config.ARGB_8888);Canvas cv=new Canvas(bmp);
+        Bitmap avatar=null;
+        try{BlobStore.Meta m=contactMeta(c);if(m!=null){byte[] data=blobs.read(m,0);if(data!=null)avatar=BitmapFactory.decodeByteArray(data,0,data.length);}}catch(Exception ignored){}
+        if(avatar!=null){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);float r=s/2f;Path clip=new Path();clip.addCircle(r,r,r,Path.Direction.CW);cv.clipPath(clip);cv.drawBitmap(avatar,new Rect(0,0,avatar.getWidth(),avatar.getHeight()),new RectF(0,0,s,s),p);}
+        else{Paint bp=new Paint(Paint.ANTI_ALIAS_FLAG);bp.setColor(accent);cv.drawCircle(s/2f,s/2f,s/2f,bp);Paint tp=new Paint(Paint.ANTI_ALIAS_FLAG);tp.setColor(Color.WHITE);tp.setTextSize(s*0.45f);tp.setTextAlign(Paint.Align.CENTER);String ini=c.name.isEmpty()?"?":c.name.substring(0,1).toUpperCase();tp.getTextBounds(ini,0,1,new Rect());cv.drawText(ini,s/2f,s/2f-((tp.descent()+tp.ascent())/2),tp);}
+        android.graphics.drawable.Icon icon=android.graphics.drawable.Icon.createWithBitmap(bmp);
+        ShortcutInfo info=new ShortcutInfo.Builder(this,"chat_"+c.code).setShortLabel(c.name).setLongLabel(c.name).setIcon(icon).setIntent(chat).build();
+        sm.requestPinShortcut(info,null);
     }
     private String ringtoneName(String uri){
         if(uri==null||uri.isEmpty())return "Predefinito Android";

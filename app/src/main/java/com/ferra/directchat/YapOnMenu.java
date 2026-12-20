@@ -41,6 +41,7 @@ final class YapOnMenu {
         danger=dark?0xffFF9390:0xffB32631;dangerBg=dark?0xff48343D:0xffFCEBED;
     }
     YapOnMenu add(String icon,String title,Runnable run){entries.add(new Entry(icon,title,run,false));return this;}
+    YapOnMenu sub(String icon,String title,Runnable run){entries.add(new Entry(icon,title+"  ▸",run,false));return this;}
     YapOnMenu danger(String icon,String title,Runnable run){entries.add(new Entry(icon,title,run,true));return this;}
     YapOnMenu divider(){if(!entries.isEmpty()&&entries.get(entries.size()-1)!=null)entries.add(null);return this;}
     void dismiss(){Dialog d=dialog;dialog=null;if(d!=null&&d.isShowing())d.dismiss();}

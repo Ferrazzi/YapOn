@@ -453,6 +453,14 @@ final class ChatRuntime implements MediaActions.Host {
     private void protectionBlocked(){protection.blocked();notices.security();if(observer!=null)observer.error("Contenuto bloccato dalla protezione locale.");}
     private String screenText(String text){if(protection.badText(text)){protectionBlocked();return "YapOn · Testo o collegamento bloccato dalla protezione locale.";}return text;}
     boolean persist(){try{store.save();return true;}catch(Exception e){error("Salvataggio locale non riuscito.");return false;}}
+    void setEphemeralTimer(ChatStore.Contact c,long ms){c.ephemeralTimer=ms;if(persist())cleanupEphemeral(c);changedState();}
+    void cleanupEphemeral(ChatStore.Contact c){
+        if(c.ephemeralTimer<=0)return;long now=System.currentTimeMillis();long cutoff=now-c.ephemeralTimer;
+        boolean changed=false;Iterator<ChatStore.Message> it=c.messages.iterator();
+        while(it.hasNext()){ChatStore.Message m=it.next();if(m.time<cutoff&&m.revocation==DeleteWire.NONE){it.remove();changed=true;}}
+        if(changed){c.unread=0;for(ChatStore.Message m:c.messages)if(!m.out&&!m.seen)c.unread++;persist();}
+    }
+    void cleanupAllEphemeral(){for(ChatStore.Contact c:store.contacts)cleanupEphemeral(c);}
     private void changedState(){if(observer!=null)observer.state();if(service!=null)service.refresh();}
     private void changed(ChatStore.Contact c,boolean avatar){if(observer!=null)observer.changed(c,avatar);if(service!=null)service.refresh();}
     private void changedRequests(){if(observer!=null)observer.requests();if(service!=null)service.refresh();}
