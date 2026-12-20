@@ -24,10 +24,12 @@ public final class CallActivity extends Activity {
     private LinearLayout controlBar;
     private View muteBtn,speakerBtn,videoBtn,cameraBtn;
     private View rootLayout;
+    private View topInfo,bottomPanel;
     private Ringtone ringtone;
     private Vibrator vibrator;
     private boolean incoming,video,active,finishing;
     private boolean remoteInited,localInited;
+    private boolean uiVisible=true,pipVisible=true;
     private String contactCode="",contactName="";
 
     @Override protected void onCreate(Bundle b){
@@ -65,17 +67,17 @@ public final class CallActivity extends Activity {
     private void buildUI(){
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(0xFF1B1B1F);
         rootLayout=root;
-        // remote video (fills screen)
         remoteView=new SurfaceViewRenderer(this);
         remoteView.setVisibility(View.GONE);
         root.addView(remoteView,new FrameLayout.LayoutParams(-1,-1));
-        // center info
+        // tap to toggle UI
+        root.setOnClickListener(v->{if(cm!=null&&cm.state==CallManager.ACTIVE&&video){uiVisible=!uiVisible;topInfo.animate().alpha(uiVisible?1f:0f).setDuration(200).start();bottomPanel.animate().alpha(uiVisible?1f:0f).setDuration(200).start();}});
+        // top info
         LinearLayout center=new LinearLayout(this);center.setOrientation(LinearLayout.VERTICAL);center.setGravity(Gravity.CENTER_HORIZONTAL);
         center.setPadding(dp(24),dp(80),dp(24),0);
-        // avatar
+        topInfo=center;
         avatarView=new ImageView(this);avatarView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        Bitmap avatarBmp=createAvatar(contactName);avatarView.setImageBitmap(avatarBmp);
-        FrameLayout.LayoutParams avLp=new FrameLayout.LayoutParams(dp(96),dp(96));
+        avatarView.setImageBitmap(createAvatar(contactName));
         center.addView(avatarView,new LinearLayout.LayoutParams(dp(96),dp(96)));
         gap(center,16);
         nameLabel=text(contactName,28,Color.WHITE,true);nameLabel.setGravity(Gravity.CENTER);
@@ -85,29 +87,50 @@ public final class CallActivity extends Activity {
         timerLabel=text("",22,0xDDFFFFFF,false);timerLabel.setGravity(Gravity.CENTER);
         center.addView(timerLabel,new LinearLayout.LayoutParams(-1,-2));
         root.addView(center,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
-        // local video PiP
+        // draggable local video PiP
         localView=new SurfaceViewRenderer(this);localView.setVisibility(View.GONE);
         FrameLayout.LayoutParams pipLp=new FrameLayout.LayoutParams(dp(110),dp(155));
-        pipLp.gravity=Gravity.TOP|Gravity.END;pipLp.setMargins(dp(12),dp(60),dp(12),dp(12));
+        pipLp.gravity=Gravity.NO_GRAVITY;pipLp.leftMargin=getResources().getDisplayMetrics().widthPixels-dp(122);pipLp.topMargin=dp(60);
         root.addView(localView,pipLp);
-        // controls
-        LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setGravity(Gravity.CENTER_HORIZONTAL);bottom.setPadding(dp(16),dp(12),dp(16),dp(32));
+        setupPipDrag();
+        // bottom controls
+        LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setGravity(Gravity.CENTER_HORIZONTAL);bottom.setPadding(dp(16),dp(16),dp(16),dp(40));
+        bottomPanel=bottom;
         controlBar=new LinearLayout(this);controlBar.setOrientation(LinearLayout.HORIZONTAL);controlBar.setGravity(Gravity.CENTER);
         bottom.addView(controlBar,new LinearLayout.LayoutParams(-1,-2));
-        // incoming: answer + decline
         if(incoming){
             LinearLayout incomingBar=new LinearLayout(this);incomingBar.setOrientation(LinearLayout.HORIZONTAL);incomingBar.setGravity(Gravity.CENTER);
             incomingBar.setTag("incoming_bar");
-            incomingBar.addView(circleButton(0xFF4CAF50,"phone","Rispondi",()->acceptCall()),new LinearLayout.LayoutParams(dp(80),dp(80)));
+            incomingBar.addView(circleButton(0xFF4CAF50,"phone","Rispondi",()->acceptCall()),new LinearLayout.LayoutParams(dp(72),dp(72)));
             gap2(incomingBar,48);
-            incomingBar.addView(circleButton(0xFFFF3B30,"call_end","Rifiuta",()->declineCall()),new LinearLayout.LayoutParams(dp(80),dp(80)));
+            incomingBar.addView(circleButton(0xFFFF3B30,"call_end","Rifiuta",()->declineCall()),new LinearLayout.LayoutParams(dp(72),dp(72)));
             bottom.addView(incomingBar,0,new LinearLayout.LayoutParams(-1,-2));
-            gap(bottom,20);
+            gap(bottom,16);
         }
         buildControls();
-        FrameLayout.LayoutParams bLp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
-        root.addView(bottom,bLp);
+        root.addView(bottom,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         setContentView(root);
+    }
+
+    private void setupPipDrag(){
+        localView.setOnTouchListener(new View.OnTouchListener(){
+            float dx,dy;boolean dragged;
+            public boolean onTouch(View v,MotionEvent e){
+                FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)v.getLayoutParams();
+                switch(e.getAction()){
+                    case MotionEvent.ACTION_DOWN:dx=e.getRawX()-lp.leftMargin;dy=e.getRawY()-lp.topMargin;dragged=false;return true;
+                    case MotionEvent.ACTION_MOVE:
+                        float nx=e.getRawX()-dx,ny=e.getRawY()-dy;
+                        if(Math.abs(nx-lp.leftMargin)>5||Math.abs(ny-lp.topMargin)>5)dragged=true;
+                        int maxX=getResources().getDisplayMetrics().widthPixels-v.getWidth();
+                        int maxY=getResources().getDisplayMetrics().heightPixels-v.getHeight();
+                        lp.leftMargin=Math.max(0,Math.min((int)nx,maxX));lp.topMargin=Math.max(0,Math.min((int)ny,maxY));
+                        v.setLayoutParams(lp);return true;
+                    case MotionEvent.ACTION_UP:if(!dragged){pipVisible=!pipVisible;v.setAlpha(pipVisible?1f:0.15f);}return true;
+                }
+                return false;
+            }
+        });
     }
 
     private void buildControls(){
