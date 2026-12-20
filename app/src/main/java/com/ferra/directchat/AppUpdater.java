@@ -30,7 +30,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 final class AppUpdater {
-    private static final String VERSION_URL = "https://www.carboxlauncher.com/yapon/Update/version.json";
+    private static final String VERSION_URL = "https://raw.githubusercontent.com/Ferrazzi/YapOn/main/update/version.json";
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static File lastApk;
 

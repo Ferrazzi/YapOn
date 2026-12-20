@@ -1,0 +1,16 @@
+{
+  "versionCode": 34,
+  "versionName": "3.4",
+  "apkUrl": "https://github.com/Ferrazzi/YapOn/releases/latest/download/YapOn.apk",
+  "changelog": [
+    "Chiamate vocali peer-to-peer via Tor",
+    "NAT traversal: UPnP, STUN, hole punching",
+    "Sensore di prossimità durante le chiamate",
+    "Messaggi effimeri con timer configurabile",
+    "Tema chat con colore bolla personalizzabile",
+    "Mappe OpenStreetMap per posizione",
+    "Aggiornamenti ora da GitHub"
+  ],
+  "minSdk": 26,
+  "size": "5.2 MB"
+}

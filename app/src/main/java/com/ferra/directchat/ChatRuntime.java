@@ -93,8 +93,20 @@ final class ChatRuntime implements MediaActions.Host {
     void sendCallSignal(String contactCode,String data){
         Session s=callSession!=null&&callSession.contact.code.equals(contactCode)?callSession:sessions.get(contactCode);
         if(s==null||!valid(s))return;
-        s.link.send("M "+java.util.UUID.randomUUID().toString()+" "+data);
+        if(SignalCrypto.bytes(data).length<=4096){
+            s.link.send("M "+java.util.UUID.randomUUID().toString()+" "+data);
+        }else{
+            int chunkSize=3900;
+            int total=(data.length()+chunkSize-1)/chunkSize;
+            for(int i=0;i<total;i++){
+                String chunk=data.substring(i*chunkSize,Math.min((i+1)*chunkSize,data.length()));
+                String frame="CSIG:PART:"+(i+1)+":"+total+":"+chunk;
+                s.link.send("M "+java.util.UUID.randomUUID().toString()+" "+frame);
+                try{Thread.sleep(50);}catch(Exception ignored){}
+            }
+        }
     }
+    private final java.util.HashMap<String,String[]> partBuffers=new java.util.HashMap<>();
     int missedCalls;
     CallActivity activeCallActivity;
     void launchCallScreen(String contactCode,boolean video,boolean incoming){
@@ -125,19 +137,18 @@ final class ChatRuntime implements MediaActions.Host {
                 if(activeCallActivity!=null)activeCallActivity.updateUI();
             }
             public void onRemoteStream(org.webrtc.MediaStream stream){changedState();if(activeCallActivity!=null)activeCallActivity.onRemoteStream(stream);}
-            public void onRemoteVideo(org.webrtc.VideoTrack track){if(activeCallActivity!=null)activeCallActivity.onRemoteVideo(track);}
             public void onSignal(String data){sendCallSignal(callManager.contactCode,data);}
             public void onCallEnded(String contactCode,boolean video,int endReason,long durationMs){
                 if(contactCode.isEmpty())return;
                 ChatStore.Contact c=callSession!=null&&callSession.contact.code.equals(contactCode)?callSession.contact:store.find(contactCode);if(c==null)return;
                 boolean outgoing=endReason!=CallManager.END_MISSED;
                 String label;
-                if(endReason==CallManager.END_MISSED){label=(video?"Videochiamata":"Chiamata")+" persa";missedCalls++;}
-                else if(endReason==CallManager.END_BUSY)label=(video?"Videochiamata":"Chiamata")+" · Occupato";
-                else if(endReason==CallManager.END_DECLINED)label=(video?"Videochiamata":"Chiamata")+" rifiutata";
-                else if(endReason==CallManager.END_FAILED)label=(video?"Videochiamata":"Chiamata")+" non riuscita";
-                else if(durationMs>0){long secs=durationMs/1000;label=(video?"Videochiamata":"Chiamata")+" · "+String.format(java.util.Locale.US,"%02d:%02d",secs/60,secs%60);}
-                else label=(video?"Videochiamata":"Chiamata")+" annullata";
+                if(endReason==CallManager.END_MISSED){label="Chiamata persa";missedCalls++;}
+                else if(endReason==CallManager.END_BUSY)label="Chiamata · Occupato";
+                else if(endReason==CallManager.END_DECLINED)label="Chiamata rifiutata";
+                else if(endReason==CallManager.END_FAILED)label="Chiamata non riuscita";
+                else if(durationMs>0){long secs=durationMs/1000;label="Chiamata · "+String.format(java.util.Locale.US,"%02d:%02d",secs/60,secs%60);}
+                else label="Chiamata annullata";
                 String callMsgId=UUID.randomUUID().toString();
                 String text="CALL:"+(video?"V":"A")+":"+(outgoing?"O":"I")+":"+endReason+":"+durationMs+":"+label;
                 ChatStore.Message msg=new ChatStore.Message(callMsgId,text,outgoing,true,System.currentTimeMillis());
@@ -1455,6 +1466,22 @@ final class ChatRuntime implements MediaActions.Host {
         }
         void callFrame(String data){
             try{
+                if(data.startsWith("PART:")){
+                    String rest=data.substring(5);
+                    int c1=rest.indexOf(':'),c2=rest.indexOf(':',c1+1),c3=rest.indexOf(':',c2+1);
+                    int idx=Integer.parseInt(rest.substring(0,c1)),total=Integer.parseInt(rest.substring(c1+1,c2));
+                    String payload=rest.substring(c3+1);
+                    String key=contact.code+"_csig";
+                    String[] parts=partBuffers.get(key);
+                    if(parts==null||parts.length!=total){parts=new String[total];partBuffers.put(key,parts);}
+                    parts[idx-1]=payload;
+                    for(String p:parts)if(p==null)return;
+                    StringBuilder sb=new StringBuilder();for(String p:parts)sb.append(p);
+                    partBuffers.remove(key);
+                    String reassembled=sb.toString();
+                    if(reassembled.startsWith("CSIG:"))callFrame(reassembled.substring(5));
+                    return;
+                }
                 if(data.startsWith("OFFER:")){
                     String[]parts=data.split(":",3);
                     boolean vid="1".equals(parts[1]);
@@ -1478,6 +1505,8 @@ final class ChatRuntime implements MediaActions.Host {
                     if(callManager!=null)callManager.handleIce(idx+" "+mid+" "+sdp);
                     return;
                 }
+                if(data.startsWith("AUDIO:")){if(callManager!=null)callManager.handleAudio(data.substring(6));return;}
+                if(data.startsWith("DIRECT:")){if(callManager!=null)callManager.handleDirect(data.substring(7));return;}
                 if(data.equals("END")){if(callManager!=null)callManager.handleEnd();return;}
                 if(data.equals("BUSY")){if(callManager!=null)callManager.handleBusy();return;}
             }catch(Exception e){android.util.Log.e("YapOn","callFrame error",e);}

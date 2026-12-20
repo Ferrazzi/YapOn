@@ -884,7 +884,6 @@ public final class MainActivity extends Activity {
         head.addView(title,new LinearLayout.LayoutParams(0,-2,1));title.setOnClickListener(v->contactDetails(displayed));
         if(!displayed.isGroup()&&!displayed.groupOnly&&"-".equals(displayed.inviteCap)){
             layout(head,iconButton("phone",ink,false,"Chiamata vocale",()->startCall(false)),43,48);
-            layout(head,iconButton("videocam",ink,false,"Videochiamata",()->startCall(true)),43,48);
         }
         Glyph chatMore=iconButton("more",ink,false,"Menu conversazione",()->{});chatMore.setOnClickListener(v->chatMenu(v));layout(head,chatMore,43,48);layout(root,head,-1,-2);line(root);updateStatus();
         messageScroll=new ScrollView(this);messageScroll.setFillViewport(true);
@@ -933,7 +932,6 @@ public final class MainActivity extends Activity {
         if(canCall){
             LinearLayout actions=row();actions.setGravity(Gravity.CENTER);
             actions.addView(detailActionBtn("phone","Chiama",()->{dialog.dismiss();displayed=c;startCall(false);}));horizontalGap(actions,24);
-            actions.addView(detailActionBtn("videocam","Video",()->{dialog.dismiss();displayed=c;startCall(true);}));horizontalGap(actions,24);
             actions.addView(detailActionBtn("search","Cerca",()->{dialog.dismiss();if(displayed==c&&composer!=null)composer.requestFocus();}));
             layout(header,actions,-1,-2);
         }
@@ -1890,7 +1888,6 @@ public final class MainActivity extends Activity {
         }else{
             menu.add("chat","Apri chat",validContact(c,()->openContact(c.code,c.name)))
                 .add("phone","Chiamata vocale",validContact(c,()->{displayed=c;startCall(false);}))
-                .add("videocam","Videochiamata",validContact(c,()->{displayed=c;startCall(true);}))
                 .add("profile","Informazioni contatto",validContact(c,()->contactDetails(c)));
             if(runtime.directIntroPeer(c))menu.add("person_add","Presenta a un amico",validContact(c,()->presentFrom(c)));
             menu.divider()

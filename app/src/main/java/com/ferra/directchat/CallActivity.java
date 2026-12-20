@@ -18,19 +18,18 @@ public final class CallActivity extends Activity {
     private ChatRuntime runtime;
     private CallManager cm;
     private Handler timer=new Handler(Looper.getMainLooper());
-    private SurfaceViewRenderer remoteView,localView;
+    private SurfaceViewRenderer remoteView;
     private TextView stateLabel,timerLabel,nameLabel;
     private ImageView avatarView;
     private LinearLayout controlBar;
-    private View muteBtn,speakerBtn,videoBtn,cameraBtn;
+    private View muteBtn,speakerBtn;
     private View rootLayout;
     private View topInfo,bottomPanel;
     private Ringtone ringtone;
     private Vibrator vibrator;
     private boolean incoming,video,active,finishing;
     private android.os.PowerManager.WakeLock proximityLock;
-    private boolean remoteInited,localInited;
-    private boolean uiVisible=true,pipVisible=true;
+    private boolean remoteInited;
     private String contactCode="",contactName="";
 
     @Override protected void onCreate(Bundle b){
@@ -72,8 +71,6 @@ public final class CallActivity extends Activity {
         remoteView=new SurfaceViewRenderer(this);
         remoteView.setVisibility(View.GONE);
         root.addView(remoteView,new FrameLayout.LayoutParams(-1,-1));
-        // tap to toggle UI
-        root.setOnClickListener(v->{if(cm!=null&&cm.state==CallManager.ACTIVE&&video){uiVisible=!uiVisible;topInfo.animate().alpha(uiVisible?1f:0f).setDuration(200).start();bottomPanel.animate().alpha(uiVisible?1f:0f).setDuration(200).start();}});
         // top info
         LinearLayout center=new LinearLayout(this);center.setOrientation(LinearLayout.VERTICAL);center.setGravity(Gravity.CENTER_HORIZONTAL);
         center.setPadding(dp(24),dp(80),dp(24),0);
@@ -93,12 +90,6 @@ public final class CallActivity extends Activity {
         timerLabel=text("",22,0xDDFFFFFF,false);timerLabel.setGravity(Gravity.CENTER);
         center.addView(timerLabel,new LinearLayout.LayoutParams(-1,-2));
         root.addView(center,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
-        // draggable local video PiP
-        localView=new SurfaceViewRenderer(this);localView.setVisibility(View.GONE);
-        FrameLayout.LayoutParams pipLp=new FrameLayout.LayoutParams(dp(110),dp(155));
-        pipLp.gravity=Gravity.NO_GRAVITY;pipLp.leftMargin=getResources().getDisplayMetrics().widthPixels-dp(122);pipLp.topMargin=dp(60);
-        root.addView(localView,pipLp);
-        setupPipDrag();
         // bottom controls
         LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setGravity(Gravity.CENTER_HORIZONTAL);bottom.setPadding(dp(16),dp(16),dp(16),dp(40));
         bottomPanel=bottom;
@@ -118,27 +109,6 @@ public final class CallActivity extends Activity {
         setContentView(root);
     }
 
-    private void setupPipDrag(){
-        localView.setOnTouchListener(new View.OnTouchListener(){
-            float dx,dy;boolean dragged;
-            public boolean onTouch(View v,MotionEvent e){
-                FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)v.getLayoutParams();
-                switch(e.getAction()){
-                    case MotionEvent.ACTION_DOWN:dx=e.getRawX()-lp.leftMargin;dy=e.getRawY()-lp.topMargin;dragged=false;return true;
-                    case MotionEvent.ACTION_MOVE:
-                        float nx=e.getRawX()-dx,ny=e.getRawY()-dy;
-                        if(Math.abs(nx-lp.leftMargin)>5||Math.abs(ny-lp.topMargin)>5)dragged=true;
-                        int maxX=getResources().getDisplayMetrics().widthPixels-v.getWidth();
-                        int maxY=getResources().getDisplayMetrics().heightPixels-v.getHeight();
-                        lp.leftMargin=Math.max(0,Math.min((int)nx,maxX));lp.topMargin=Math.max(0,Math.min((int)ny,maxY));
-                        v.setLayoutParams(lp);return true;
-                    case MotionEvent.ACTION_UP:if(!dragged){pipVisible=!pipVisible;v.setAlpha(pipVisible?1f:0.15f);}return true;
-                }
-                return false;
-            }
-        });
-    }
-
     private void buildControls(){
         controlBar.removeAllViews();
         if(cm==null)return;
@@ -148,14 +118,6 @@ public final class CallActivity extends Activity {
         controlBar.addView(muteBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
         speakerBtn=circleButton(cm.speaker?0xFF555555:0xFF3A3A3F,"speaker","Speaker",()->{if(cm!=null)cm.toggleSpeaker();buildControls();updateProximity();});
         controlBar.addView(speakerBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
-        if(video){
-            videoBtn=circleButton(cm.videoEnabled?0xFF555555:0xFF3A3A3F,"videocam","Video",()->{if(cm!=null){cm.toggleVideo();setupVideo();buildControls();updateProximity();}});
-            controlBar.addView(videoBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
-            if(cm.videoEnabled){
-                cameraBtn=circleButton(0xFF3A3A3F,"switch_camera","Camera",()->{if(cm!=null)cm.switchCamera();});
-                controlBar.addView(cameraBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
-            }
-        }
         if(!incoming||cm.state==CallManager.ACTIVE){
             View end=circleButton(0xFFFF3B30,"call_end","Termina",()->hangUp());
             controlBar.addView(end,new LinearLayout.LayoutParams(endBtn,endBtn));
@@ -189,7 +151,7 @@ public final class CallActivity extends Activity {
         cm.acceptCall(cm.getPendingOffer(),video);
         incoming=false;
         View bar=findViewByTag("incoming_bar");if(bar!=null)bar.setVisibility(View.GONE);
-        setupVideo();buildControls();updateUI();
+        buildControls();updateUI();
     }
     @Override public void onRequestPermissionsResult(int code,String[]p,int[]result){
         super.onRequestPermissionsResult(code,p,result);
@@ -211,38 +173,7 @@ public final class CallActivity extends Activity {
         timer.postDelayed(()->{releaseVideo();finish();},1500);
     }
 
-    private void setupVideo(){
-        if(cm==null)return;
-        try{
-            if(!remoteInited&&remoteView!=null){remoteView.init(cm.egl().getEglBaseContext(),null);remoteView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);remoteInited=true;}
-        }catch(Exception ignored){}
-        try{
-            if(!localInited&&localView!=null){localView.init(cm.egl().getEglBaseContext(),null);localView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);localView.setZOrderMediaOverlay(true);localView.setMirror(true);localInited=true;}
-        }catch(Exception ignored){}
-        VideoTrack local=cm.getLocalVideoTrack();
-        if(local!=null&&cm.videoEnabled){localView.setVisibility(View.VISIBLE);local.addSink(localView);}
-        else localView.setVisibility(View.GONE);
-    }
-
-    void onRemoteStream(MediaStream stream){
-        runOnUiThread(()->{
-            if(stream.videoTracks.size()>0){
-                showRemoteVideo(stream.videoTracks.get(0));
-            }
-        });
-    }
-
-    void onRemoteVideo(VideoTrack track){
-        runOnUiThread(()->showRemoteVideo(track));
-    }
-
-    private void showRemoteVideo(VideoTrack track){
-        if(remoteView==null)return;
-        try{if(!remoteInited&&cm!=null){remoteView.init(cm.egl().getEglBaseContext(),null);remoteView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);remoteInited=true;}}catch(Exception ignored){}
-        remoteView.setVisibility(View.VISIBLE);
-        track.addSink(remoteView);
-        if(avatarView!=null)avatarView.setVisibility(View.GONE);
-    }
+    void onRemoteStream(MediaStream stream){}
 
     private void updateProximity(){
         if(proximityLock==null)return;
@@ -266,10 +197,10 @@ public final class CallActivity extends Activity {
         if(state==CallManager.RINGING_OUT){stateLabel.setText("Squilla…");updateProximity();}
         else if(state==CallManager.RINGING_IN){stateLabel.setText("Chiamata in arrivo…");updateProximity();}
         else if(state==CallManager.ACTIVE){
-            stateLabel.setText(cm.videoEnabled?"Videochiamata in corso":"In chiamata");
+            stateLabel.setText(cm.torRelay?"In chiamata via Tor":"In chiamata");
             stopRinging();stopOutgoingTone();
             timer.removeCallbacks(timerTick);timer.post(timerTick);
-            setupVideo();buildControls();updateProximity();
+            buildControls();updateProximity();
         }else if(state==CallManager.ENDED&&!finishing){finishCall();}
     }
 
@@ -304,7 +235,6 @@ public final class CallActivity extends Activity {
     }
 
     private void releaseVideo(){
-        if(localView!=null){try{localView.release();}catch(Exception ignored){}localView=null;}
         if(remoteView!=null){try{remoteView.release();}catch(Exception ignored){}remoteView=null;}
     }
 
