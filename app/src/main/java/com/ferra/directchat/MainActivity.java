@@ -187,13 +187,33 @@ public final class MainActivity extends Activity {
         if(requestDialog!=null&&requestDialog.isShowing())return;
         List<ChatRuntime.Request> pending=runtime.requestList();
         if(pending.isEmpty()){dialogBuilder().setTitle("Richieste ricevute").setMessage("Nessuna richiesta in attesa. Le nuove richieste arrivano anche in background quando Tor è attivo.").setPositiveButton("OK",null).show();return;}
-        String[] entries=new String[pending.size()];for(int i=0;i<entries.length;i++)entries[i]=pending.get(i).name+" · "+Alias.shortCode(pending.get(i).code);
-        requestDialog=dialogBuilder().setTitle("Richieste ricevute").setItems(entries,(d,w)->{
-            ChatRuntime.Request r=pending.get(w);
-            requestDialog=dialogBuilder().setTitle("Richiesta privata").setMessage(r.name+" vuole scriverti.\nImpronta: "+Alias.shortCode(r.code)+"\n\nAccetta solo se hai condiviso personalmente il tuo invito.")
-                .setPositiveButton("Accetta",(x,y)->{if(runtime.accept(r)){ChatStore.Contact c=store.find(r.code);if(c!=null)openContact(c.code,c.name);}else showError("Richiesta scaduta o non salvata.");})
-                .setNegativeButton("Rifiuta",(x,y)->{runtime.reject(r);if(screen==ADD)render();}).setNeutralButton("Dopo",null).show();
-        }).setNegativeButton("Chiudi",null).show();
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(16),dp(8),dp(16),dp(8));
+        for(ChatRuntime.Request r:pending){
+            LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(14),dp(14),dp(14),dp(14));card.setBackground(outline(surface,edge,14));
+            View av=contactAvatarForName(r.name,14);layout(card,av,48,48);horizontalGap(card,12);
+            LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);
+            info.addView(label(r.name,16,ink,true),new LinearLayout.LayoutParams(-1,-2));
+            TextView code=label(Alias.shortCode(r.code),12,muted,false);info.addView(code,new LinearLayout.LayoutParams(-1,-2));
+            card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            horizontalGap(card,8);
+            TextView accept=action("Accetta",true,()->{if(requestDialog!=null)requestDialog.dismiss();if(runtime.accept(r)){ChatStore.Contact c=store.find(r.code);if(c!=null)openContact(c.code,c.name);}else showError("Richiesta scaduta o non salvata.");});
+            accept.setTextSize(13);accept.setPadding(dp(14),dp(8),dp(14),dp(8));layout(card,accept,-2,-2);
+            card.setOnClickListener(v->{if(requestDialog!=null)requestDialog.dismiss();
+                requestDialog=dialogBuilder().setTitle("Richiesta privata").setMessage(r.name+" vuole scriverti.\nImpronta: "+Alias.shortCode(r.code)+"\n\nAccetta solo se hai condiviso personalmente il tuo invito.")
+                    .setPositiveButton("Accetta",(x,y)->{if(runtime.accept(r)){ChatStore.Contact c=store.find(r.code);if(c!=null)openContact(c.code,c.name);}else showError("Richiesta scaduta o non salvata.");})
+                    .setNegativeButton("Rifiuta",(x,y)->{runtime.reject(r);if(screen==ADD)render();}).setNeutralButton("Dopo",null).show();});
+            layout(list,card,-1,-2);gap(list,8);
+        }
+        ScrollView scroll=new ScrollView(this);scroll.addView(list);
+        requestDialog=dialogBuilder().setTitle("Richieste ricevute ("+pending.size()+")").setView(scroll).setNegativeButton("Chiudi",null).show();
+    }
+    private View contactAvatarForName(String name,int textSp){
+        int size=dp(48);android.graphics.Bitmap bmp=android.graphics.Bitmap.createBitmap(size,size,android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas cv=new android.graphics.Canvas(bmp);android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setColor(0xFF5B8DEF);cv.drawCircle(size/2f,size/2f,size/2f,p);
+        if(name!=null&&!name.isEmpty()){p.setColor(Color.WHITE);p.setTextSize(dp(textSp));p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTypeface(Typeface.DEFAULT_BOLD);cv.drawText(name.substring(0,1).toUpperCase(),size/2f,size/2f-((p.descent()+p.ascent())/2),p);}
+        ImageView iv=new ImageView(this);iv.setImageBitmap(bmp);iv.setScaleType(ImageView.ScaleType.CENTER_CROP);return iv;
     }
     AlertDialog.Builder dialogBuilder(){return VeyloDialogs.builder(this,screenPrivate);}
     private void showError(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
@@ -439,7 +459,6 @@ public final class MainActivity extends Activity {
                 wizardToggle("refresh","Avvio automatico","Riprendi la ricezione dopo il primo sblocco del telefono e dopo gli aggiornamenti, senza aprire YapOn.",w.autoStart,value->{w.autoStart=value;saveSetupDraftQuietly();},w.tor);
                 boolean exempt=false;try{exempt=getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());}catch(Exception ignored){}
                 wizardSettingsRow("info","Attività in background",exempt?"Ottimizzazione batteria esclusa":"Verifica le restrizioni batteria","Impostazioni",this::batterySettings);
-                wizardSettingsRow("location","Mappe offline","Cartografia integrata · nessun download","Dettagli",this::mapSettings);
                 gap(body,10);layout(body,label("Riepilogo",16,ink,true),-1,-2);gap(body,7);
                 LinearLayout summary=column();summary.setPadding(dp(14),dp(12),dp(14),dp(12));summary.setBackground(outline(surface,edge,14));
                 wizardSummary(summary,"Profilo",w.name);wizardSummary(summary,"Antivirus",w.antivirus?(w.strict?"Rigoroso":"Attivo"):"Disattivato");
@@ -582,7 +601,7 @@ public final class MainActivity extends Activity {
         body.setGravity(Gravity.CENTER_HORIZONTAL);gap(body,7);
         FrameLayout avatarBox=new FrameLayout(this);View av=photoAvatar(runtime.profileName,38,runtime.ownAvatar);avatarBox.addView(av,new FrameLayout.LayoutParams(dp(112),dp(112),Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         Glyph cam=iconButton("camera",Color.WHITE,true,"Modifica foto",()->chooseAvatar("","OWN_AVATAR"));FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(dp(37),dp(37),Gravity.BOTTOM|Gravity.RIGHT);avatarBox.addView(cam,cp);av.setOnClickListener(v->chooseAvatar("","OWN_AVATAR"));layout(body,avatarBox,120,120);gap(body,7);
-        LinearLayout nameRow=row();nameRow.setGravity(Gravity.CENTER);layout(nameRow,label(runtime.profileName,24,ink,true),-2,-2);layout(nameRow,iconButton("edit",accent,false,"Modifica pseudonimo",()->editProfile(false)),40,40);layout(body,nameRow,-1,-2);gap(body,8);layout(body,action("Impostazioni",false,this::openSettings),-1,48);gap(body,12);
+        LinearLayout nameRow=row();nameRow.setGravity(Gravity.CENTER);layout(nameRow,label(runtime.profileName,24,ink,true),-2,-2);layout(nameRow,iconButton("edit",accent,false,"Modifica pseudonimo",()->editProfile(false)),40,40);layout(body,nameRow,-1,-2);gap(body,12);
         LinearLayout card=column();card.setGravity(Gravity.CENTER_HORIZONTAL);card.setPadding(dp(13),dp(15),dp(13),dp(14));card.setBackground(outline(surface,edge,18));
         layout(card,centered("Il tuo codice",13,muted,true),-1,-2);gap(card,4);
         TextView fingerprint=centered(Alias.shortCode(me.code),23,accent,true);fingerprint.setTextIsSelectable(true);layout(card,fingerprint,-1,-2);gap(card,4);
@@ -615,7 +634,6 @@ public final class MainActivity extends Activity {
         settingRow(privacy,"chat","Notifiche",runtime.notificationPreview?"Anteprime complete":"Anteprime private",()->settingsPage(NOTIFICATIONS));
         sectionTitle("Connessione e dispositivo");LinearLayout device=settingsCard(body);
         settingRow(device,"globe","Rete Tor e background",runtime.consent?(runtime.torReady?"Tor connesso":"Tor in attesa"):"Tor sospeso",this::openNetwork);line(device);
-        settingRow(device,"location","Mappe offline","Cartografia già inclusa",this::mapSettings);line(device);
         settingRow(device,"contacts","Permessi Android","Microfono, foto, posizione e notifiche",()->settingsPage(PERMISSIONS));
         sectionTitle("Archiviazione");LinearLayout storage=settingsCard(body);
         settingRow(storage,"lock","Backup e ripristino","Chat, contatti e allegati · file locale cifrato",()->settingsPage(BACKUP));
@@ -1572,6 +1590,8 @@ public final class MainActivity extends Activity {
                 .danger("exit","Abbandona gruppo",validContact(c,()->leaveGroup(c)));
         }else{
             menu.add("chat","Apri chat",validContact(c,()->openContact(c.code,c.name)))
+                .add("phone","Chiamata vocale",validContact(c,()->{displayed=c;startCall(false);}))
+                .add("videocam","Videochiamata",validContact(c,()->{displayed=c;startCall(true);}))
                 .add("profile","Informazioni contatto",validContact(c,()->contactDetails(c)));
             if(runtime.directIntroPeer(c))menu.add("person_add","Presenta a un amico",validContact(c,()->presentFrom(c)));
             menu.divider()
