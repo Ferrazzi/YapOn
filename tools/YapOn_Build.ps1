@@ -300,24 +300,39 @@ try {
     if ($mode -eq '2' -and (Test-Path -LiteralPath ($apk + '.sha256'))) { Copy-Item -LiteralPath ($apk + '.sha256') -Destination ($outputApk + '.sha256') -Force }
     Write-Host ('Copia in: ' + $outputApk) -ForegroundColor Green
 
-    Step '[3/4] Selezione dispositivo ADB'
+    Step '[3/4] Selezione dispositivo e installazione APK'
     & $adb start-server | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'Impossibile avviare ADB.' }
-    $device = Select-AdbDevice $adb
-    if ($null -eq $device) {
-        Write-Host 'APK compilato. Installazione annullata dall''utente.' -ForegroundColor Yellow
-        exit 0
+    $installed = 0
+    while ($true) {
+        $device = Select-AdbDevice $adb
+        if ($null -eq $device) {
+            if ($installed -eq 0) {
+                Write-Host 'APK compilato. Installazione annullata dall''utente.' -ForegroundColor Yellow
+            } else {
+                Write-Host ''
+                Write-Host ('OPERAZIONE COMPLETATA: installato su ' + $installed + ' dispositivo/i.') -ForegroundColor Green
+            }
+            break
+        }
+        Write-Host ''
+        Write-Host ('Installazione su: ' + $device.Model + ' (' + $device.Serial + ')') -ForegroundColor Cyan
+        & $adb -s $device.Serial install -r $apk
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host ('Installazione su ' + $device.Model + ' non riuscita.') -ForegroundColor Red
+        } else {
+            $installed++
+            Write-Host ('Installato con successo su ' + $device.Model + '.') -ForegroundColor Green
+        }
+        Write-Host ''
+        Write-Host 'Vuoi installare su un altro dispositivo? (Invio = si, Q = esci)' -ForegroundColor Cyan
+        $again = (Read-Host 'Continua').Trim().ToUpperInvariant()
+        if ($again -eq 'Q') {
+            Write-Host ''
+            Write-Host ('OPERAZIONE COMPLETATA: installato su ' + $installed + ' dispositivo/i.') -ForegroundColor Green
+            break
+        }
     }
-
-    Step '[4/4] Installazione APK'
-    Write-Host ('Destinatario: ' + $device.Model + ' (' + $device.Serial + ')')
-    # Explicit device only. Keep the existing app and its private data.
-    & $adb -s $device.Serial install -r $apk
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Installazione non riuscita. Verifica autorizzazione, spazio e firma dell''APK installato. Lo script non disinstalla YapOn.'
-    }
-    Write-Host ''
-    Write-Host 'OPERAZIONE COMPLETATA: aggiornamento, compilazione e installazione riusciti.' -ForegroundColor Green
     exit 0
 } catch {
     Write-Host ''
