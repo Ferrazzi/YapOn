@@ -889,7 +889,7 @@ public final class MainActivity extends Activity {
         if(media.isRecording()&&media.recordingTarget().equals(typingContact.code))dynamicComposer.recording(true,media.recordingSince());
     }
     private void contactDetails(ChatStore.Contact c){if(c==null)return;if(c.isGroup()){groupDetails(c);return;}
-        Dialog dialog=new Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen);dialog.setCancelable(true);
+        Dialog dialog=fullScreenDialog();
         LinearLayout root=column();root.setBackgroundColor(bg);
         LinearLayout header=column();header.setBackgroundColor(headerColor);header.setGravity(Gravity.CENTER_HORIZONTAL);header.setPadding(dp(16),dp(12),dp(16),dp(20));
         LinearLayout topBar=row();topBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -923,7 +923,15 @@ public final class MainActivity extends Activity {
         gap(body,16);
         settingRow(body,"trash","Cancella chat","Elimina cronologia locale",()->{dialog.dismiss();deleteChat(c,false);},danger);line(body);
         settingRow(body,"profile","Elimina contatto","Rimuovi dalla rubrica YapOn",()->{dialog.dismiss();deleteChat(c,true);},danger);
-        dialog.setContentView(root);dialog.show();
+        dialog.setContentView(root);showFullScreenDialog(dialog);
+    }
+    private Dialog fullScreenDialog(){
+        Dialog d=new Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen);d.setCancelable(true);
+        d.setOnDismissListener(x->{getWindow().setStatusBarColor(bg);getWindow().getDecorView().setSystemUiVisibility(night?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);});
+        return d;
+    }
+    private void showFullScreenDialog(Dialog d){
+        d.show();if(d.getWindow()!=null){d.getWindow().setStatusBarColor(headerColor);d.getWindow().setNavigationBarColor(bg);d.getWindow().getDecorView().setSystemUiVisibility(0);}
     }
     private LinearLayout detailActionBtn(String icon,String lbl,Runnable run){
         LinearLayout col=column();col.setGravity(Gravity.CENTER_HORIZONTAL);col.setOnClickListener(v->run.run());
@@ -936,15 +944,15 @@ public final class MainActivity extends Activity {
         for(ChatStore.Message m:c.messages){
             if(m.revocation!=DeleteWire.NONE)continue;
             if(m.attachment()){
-                if("PHOTO".equals(m.kind)&&m.mime.startsWith("image/"))photos.add(m);
-                else if("PHOTO".equals(m.kind)&&m.mime.startsWith("video/"))videos.add(m);
+                if(m.mime!=null&&m.mime.startsWith("image/"))photos.add(m);
+                else if(m.mime!=null&&m.mime.startsWith("video/"))videos.add(m);
                 else if("FILE".equals(m.kind)||"AUDIO".equals(m.kind))docs.add(m);
             }else if(!m.text.startsWith("CALL:")&&CardCodec.parse(m.text)==null){
                 java.util.regex.Matcher matcher=java.util.regex.Pattern.compile("https?://[^\\s]+").matcher(m.text);
                 while(matcher.find())links.add(matcher.group());
             }
         }
-        Dialog dialog=new Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen);dialog.setCancelable(true);
+        Dialog dialog=fullScreenDialog();
         LinearLayout root=column();root.setBackgroundColor(bg);
         LinearLayout topBar=row();topBar.setBackgroundColor(headerColor);topBar.setPadding(dp(12),dp(10),dp(12),dp(10));topBar.setGravity(Gravity.CENTER_VERTICAL);
         Glyph back=new Glyph(this,"back",Color.WHITE);back.setOnClickListener(v->dialog.dismiss());layout(topBar,back,32,32);horizontalGap(topBar,12);
@@ -1014,12 +1022,18 @@ public final class MainActivity extends Activity {
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);tabRow.addView(tv,lp);
         }
         layout(root,tabRow,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));refresh[0].run();
-        dialog.setContentView(root);dialog.show();
+        dialog.setContentView(root);showFullScreenDialog(dialog);
     }
     private TextView mediaMonthLabel(String month){
         TextView v=label(month,13,muted,true);v.setPadding(dp(10),dp(12),dp(10),dp(4));return v;
     }
-    private void openAttachment(ChatStore.Message m){try{media.open(m.meta(),m.name,m.mime);}catch(Exception e){showError("Allegato non disponibile.");}}
+    private void openAttachment(ChatStore.Message m){
+        if(m.mime!=null&&(m.mime.startsWith("image/")||m.mime.startsWith("video/"))){
+            ChatStore.Contact c=displayed;if(c==null)for(ChatStore.Contact ct:store.contacts){for(ChatStore.Message msg:ct.messages)if(msg.id.equals(m.id)){c=ct;break;}if(c!=null)break;}
+            if(c!=null){MediaViewerActivity.show(this,c,m,c.name);return;}
+        }
+        try{media.open(m.meta(),m.name,m.mime);}catch(Exception e){showError("Allegato non disponibile.");}
+    }
 
     private void renderCallsScreen(){
         LinearLayout h=row();h.setBackgroundColor(headerColor);h.setPadding(dp(13),0,dp(3),0);
@@ -1412,7 +1426,7 @@ public final class MainActivity extends Activity {
     }
     private void groupDetails(ChatStore.Contact g){
         if(!g.isGroup())return;
-        Dialog dialog=new Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen);dialog.setCancelable(true);
+        Dialog dialog=fullScreenDialog();
         LinearLayout root=column();root.setBackgroundColor(bg);
         LinearLayout header=column();header.setBackgroundColor(headerColor);header.setGravity(Gravity.CENTER_HORIZONTAL);header.setPadding(dp(16),dp(12),dp(16),dp(20));
         LinearLayout topBar=row();topBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -1498,7 +1512,7 @@ public final class MainActivity extends Activity {
             tabRow.addView(tabCol,new LinearLayout.LayoutParams(0,-2,1));
         }
         layout(root,tabRow,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));refresh[0].run();
-        dialog.setContentView(root);dialog.show();
+        dialog.setContentView(root);showFullScreenDialog(dialog);
     }
     private void groupInvitation(ChatStore.Contact g){
         LinearLayout panel=column();panel.setPadding(dp(18),dp(8),dp(18),dp(8));
@@ -2079,7 +2093,7 @@ public final class MainActivity extends Activity {
         }
         else layout(details,label(mediaNote,12,muted,false),-1,-2);info.addView(details,new LinearLayout.LayoutParams(0,-2,1));if(!m.kind.equals("PHOTO"))layout(card,info,width,-2);
         if(m.out&&!m.delivered&&!m.declined)renderTransferProgress(card,m,width);
-        card.setOnClickListener(v->{try{BlobStore.Meta meta=m.meta();if(m.kind.equals("AUDIO"))toggleAudio(m);else if(m.kind.equals("PHOTO")){ImageView iv=new ImageView(this);iv.setAdjustViewBounds(true);iv.setMinimumHeight(dp(200));iv.setScaleType(ImageView.ScaleType.FIT_CENTER);loadThumb(meta,FileWire.PHOTO_LIMIT,1024,iv);dialogBuilder().setTitle("Foto").setView(iv).setNegativeButton("Chiudi",null).show();}else openFile(displayed,m);}catch(Exception e){showError("Allegato non disponibile.");}});
+        card.setOnClickListener(v->{try{if(m.kind.equals("AUDIO"))toggleAudio(m);else if(m.mime!=null&&(m.mime.startsWith("image/")||m.mime.startsWith("video/"))){MediaViewerActivity.show(this,displayed,m,displayed.name);}else openFile(displayed,m);}catch(Exception e){showError("Allegato non disponibile.");}});
     }
     private void openFile(ChatStore.Contact c,ChatStore.Message m){
         if(!runtime.exists(c,m)||m.revocation!=DeleteWire.NONE)return;
