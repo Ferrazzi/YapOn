@@ -5,6 +5,8 @@ import android.os.Handler;
 import android.os.Looper;
 import org.webrtc.*;
 import java.util.*;
+import java.io.*;
+import java.util.zip.*;
 final class CallManager {
     interface Callback{void onCallState(int state);void onRemoteStream(MediaStream stream);void onSignal(String data);void onCallEnded(String contactCode,boolean video,int endReason,long durationMs);}
     static final int END_NORMAL=0,END_MISSED=1,END_BUSY=2,END_FAILED=3,END_DECLINED=4;
@@ -30,7 +32,7 @@ final class CallManager {
         if(state!=IDLE)return;
         videoEnabled=video;initFactory();createPeer();createMedia();
         peer.createOffer(new SdpAdapter("createOffer"){
-            public void onCreateSuccess(SessionDescription sdp){peer.setLocalDescription(new SdpAdapter("setLocal"),sdp);callback.onSignal("CSIG:OFFER:"+(video?"1":"0")+":"+android.util.Base64.encodeToString(sdp.description.getBytes(java.nio.charset.StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));}
+            public void onCreateSuccess(SessionDescription sdp){peer.setLocalDescription(new SdpAdapter("setLocal"),sdp);callback.onSignal("CSIG:OFFER:"+(video?"1":"0")+":"+compressSdp(sdp.description));}
         },mediaConstraints());
         state=RINGING_OUT;startTime=System.currentTimeMillis();callback.onCallState(state);
     }
@@ -39,14 +41,14 @@ final class CallManager {
         videoEnabled=video;initFactory();createPeer();createMedia();
         peer.setRemoteDescription(new SdpAdapter("setRemote"),offer);
         peer.createAnswer(new SdpAdapter("createAnswer"){
-            public void onCreateSuccess(SessionDescription sdp){peer.setLocalDescription(new SdpAdapter("setLocal"),sdp);callback.onSignal("CSIG:ANSWER:"+(videoEnabled?"1":"0")+":"+android.util.Base64.encodeToString(sdp.description.getBytes(java.nio.charset.StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));}
+            public void onCreateSuccess(SessionDescription sdp){peer.setLocalDescription(new SdpAdapter("setLocal"),sdp);callback.onSignal("CSIG:ANSWER:"+(videoEnabled?"1":"0")+":"+compressSdp(sdp.description));}
         },mediaConstraints());
         state=ACTIVE;startTime=System.currentTimeMillis();callback.onCallState(state);
     }
     void handleOffer(String data){
         if(state!=IDLE){callback.onSignal("CSIG:BUSY");return;}
         boolean video=data.charAt(0)=='1';
-        String sdp=data.substring(2);
+        String sdp=decompressSdp(data.substring(2));
         videoEnabled=video;state=RINGING_IN;pendingOffer=new SessionDescription(SessionDescription.Type.OFFER,sdp);
         callback.onCallState(state);
     }
@@ -55,7 +57,7 @@ final class CallManager {
     void handleAnswer(String data){
         if(state!=RINGING_OUT||peer==null)return;
         boolean video=data.charAt(0)=='1';videoEnabled=video;
-        String sdp=data.substring(2);
+        String sdp=decompressSdp(data.substring(2));
         peer.setRemoteDescription(new SdpAdapter("setRemote"),new SessionDescription(SessionDescription.Type.ANSWER,sdp));
         state=ACTIVE;startTime=System.currentTimeMillis();callback.onCallState(state);
     }
@@ -163,6 +165,12 @@ final class CallManager {
         if(eglBase!=null){eglBase.release();eglBase=null;}
         AudioManager am=(AudioManager)context.getSystemService(Context.AUDIO_SERVICE);
         am.setMode(AudioManager.MODE_NORMAL);am.setSpeakerphoneOn(false);
+    }
+    static String compressSdp(String sdp){
+        try{ByteArrayOutputStream bos=new ByteArrayOutputStream();GZIPOutputStream gz=new GZIPOutputStream(bos);gz.write(sdp.getBytes(java.nio.charset.StandardCharsets.UTF_8));gz.close();return android.util.Base64.encodeToString(bos.toByteArray(),android.util.Base64.NO_WRAP);}catch(Exception e){return android.util.Base64.encodeToString(sdp.getBytes(java.nio.charset.StandardCharsets.UTF_8),android.util.Base64.NO_WRAP);}
+    }
+    static String decompressSdp(String b64){
+        try{byte[] data=android.util.Base64.decode(b64,android.util.Base64.NO_WRAP);GZIPInputStream gz=new GZIPInputStream(new ByteArrayInputStream(data));ByteArrayOutputStream bos=new ByteArrayOutputStream();byte[] buf=new byte[1024];int n;while((n=gz.read(buf))!=-1)bos.write(buf,0,n);gz.close();return bos.toString("UTF-8");}catch(Exception e){return new String(android.util.Base64.decode(b64,android.util.Base64.NO_WRAP),java.nio.charset.StandardCharsets.UTF_8);}
     }
     static class SdpAdapter implements SdpObserver{
         private final String tag;SdpAdapter(String tag){this.tag=tag;}

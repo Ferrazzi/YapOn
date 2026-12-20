@@ -119,7 +119,7 @@ public final class CallActivity extends Activity {
         controlBar.addView(muteBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
         speakerBtn=circleButton(cm.speaker?0xFF555555:0xFF3A3A3F,"speaker","Speaker",()->{if(cm!=null)cm.toggleSpeaker();buildControls();});
         controlBar.addView(speakerBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
-        if(isActive||video){
+        if(video){
             videoBtn=circleButton(cm.videoEnabled?0xFF555555:0xFF3A3A3F,"videocam","Video",()->{if(cm!=null){cm.toggleVideo();setupVideo();buildControls();}});
             controlBar.addView(videoBtn,new LinearLayout.LayoutParams(btn,btn));gap2(controlBar,10);
             if(cm.videoEnabled){
