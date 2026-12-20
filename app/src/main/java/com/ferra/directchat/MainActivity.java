@@ -24,7 +24,7 @@ public final class MainActivity extends Activity {
     private final Handler timer=new Handler(Looper.getMainLooper());
     private ChatRuntime runtime;private Vault vault;private SignalCrypto me;private ChatStore store;
     private ChatStore.Contact displayed;
-    private boolean running,resumed,profileDialogShowing;
+    private boolean running,resumed,profileDialogShowing,updateChecked;
     private YapOnMenu actionMenu;private AlertDialog requestDialog;private File qrCapture;private static final int QR_IMAGE=607,QR_CAMERA=608,GALLERY_PERMISSION=609,NOTIFICATION_PERMISSION=610,AV_IMPORT=613,SETUP_NOTIFICATIONS=620,SETUP_MIC=621,SETUP_GALLERY=622,SETUP_LOCATION=623,RINGTONE_APP=640,RINGTONE_CONTACT=641;
     private SetupWizard setup;private boolean setupReview,setupSaving,setupPermissionPending,setupChosen,wizardRestoring;private String wizardRestoreError;private EditText setupName;
     private static final String[] SETUP_TITLES={"Il tuo profilo","Antivirus locale","La tua privacy","Permessi Android","Connettiti in privato"};
@@ -113,6 +113,7 @@ public final class MainActivity extends Activity {
         super.onResume();if(fatal)return;resumed=true;runtime.attach(observer);
         if(attachmentGallery==null){if(!setupPermissionPending)render();}else {runtime.visible(screen==CHATS?displayed:null);if(!galleryPermissionPending)attachmentGallery.resumeGallery();}
         ensureService();handleIncomingIntent(getIntent());media.resumePendingMic();if(screen==OUTBOX&&outboxRows!=null)fillOutbox();askNotificationPermission();scheduleVisibleScan();
+        if(!updateChecked&&runtime.updateCheck&&runtime.profileConfirmed){updateChecked=true;try{int vc=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;AppUpdater.check(this,vc,true);}catch(Exception ignored){}}
     }
     @Override protected void onPause(){if(!fatal&&media!=null&&media.isRecording())media.finishRecord(false);closeActionMenu();saveSetupDraftQuietly();resumed=false;timer.removeCallbacks(visibleScan);timer.removeCallbacks(introRefresh);if(runtime!=null)runtime.detach(observer);if(attachmentGallery!=null)attachmentGallery.suspendGallery();super.onPause();}
     @Override protected void onStop(){super.onStop();if(fatal)return;if(!galleryPermissionPending)closeAttachmentGallery();running=false;media.stop();timer.removeCallbacks(audioTick);playingMessage="";if(requestDialog!=null){requestDialog.dismiss();requestDialog=null;}updateAudioUi();}
@@ -672,6 +673,9 @@ public final class MainActivity extends Activity {
         settingRow(storage,"lock","Backup e ripristino","Chat, contatti e allegati · file locale cifrato",()->settingsPage(BACKUP));line(storage);
         String[] abNames={"Disattivato","Giornaliero","Settimanale","Mensile"};
         settingRow(storage,"refresh","Backup automatico",abNames[runtime.autoBackupInterval]+(runtime.lastBackup>0?" · ultimo: "+new SimpleDateFormat("dd MMM",Locale.ITALIAN).format(new Date(runtime.lastBackup)):""),this::pickAutoBackupInterval);
+        sectionTitle("Aggiornamento");LinearLayout upd=settingsCard(body);
+        switchRow(upd,"refresh","Controlla aggiornamenti all'avvio",runtime.updateCheck,()->{try{runtime.setUpdateCheck(!runtime.updateCheck);render();}catch(Exception e){showError("Impostazione non salvata.");}});line(upd);
+        settingRow(upd,"download","Controlla ora","Verifica se è disponibile una nuova versione",()->{try{int vc=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;AppUpdater.check(this,vc,false);}catch(Exception ignored){}});
         sectionTitle("Configurazione");LinearLayout config=settingsCard(body);
         settingRow(config,"edit","Configurazione guidata","Riapri il wizard e rivedi le preferenze",this::openSetupReview);line(config);
         settingRow(config,"info","Informazioni e diagnostica","Versione, fonti cartografiche, connessione",()->settingsPage(ABOUT));

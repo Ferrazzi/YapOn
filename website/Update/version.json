@@ -1,0 +1,16 @@
+{
+  "versionCode": 33,
+  "versionName": "3.3",
+  "apkUrl": "https://www.carboxlauncher.com/yapon/Update/YapOn.apk",
+  "changelog": [
+    "Messaggi effimeri con timer personalizzabile",
+    "Menu chat riorganizzato con sottomenu Altro",
+    "Collegamento rapido sul launcher per contatti",
+    "Pulsante scroll-to-bottom nella chat",
+    "Schermata principale ridisegnata stile WhatsApp",
+    "Mappe OpenStreetMap per posizione",
+    "Tema chat con colore bolla personalizzabile"
+  ],
+  "minSdk": 26,
+  "size": "5.2 MB"
+}

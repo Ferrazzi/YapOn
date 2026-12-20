@@ -78,7 +78,7 @@ final class ChatRuntime implements MediaActions.Host {
     private static final long REQUEST_TTL=24*60*60*1000L;
     private static final int MAX_SESSIONS=4,MAX_REQUESTS=16;
     private Observer observer;private ChatService service;private String visible="";private final Set<String> watched=new LinkedHashSet<>();
-    boolean running,consent,profileConfirmed,shareAvatar,torReady,readReceipts,shareOnline,notificationPreview,shareActivity,transferAlerts;
+    boolean running,consent,profileConfirmed,shareAvatar,torReady,readReceipts,shareOnline,notificationPreview,shareActivity,transferAlerts,updateCheck;
     int autoBackupInterval; // 0=off, 1=daily, 2=weekly, 3=monthly
     private String typingScope="",recordScope="";private long typedAt=-1;
     String profileName="",onion="",inviteCap="",status="Tor sospeso";
@@ -160,7 +160,7 @@ final class ChatRuntime implements MediaActions.Host {
         blobs=new BlobStore(LocalBackup.mediaDirectory(c,vault),vault.key,vault.mediaKey());quarantine=new QuarantineStore(vault,blobs);
         byte[] av=vault.get("own_avatar");if(av!=null)try{String[] a=new String(av,StandardCharsets.UTF_8).split(":");ownAvatar=new BlobStore.Meta(a[0],Long.parseLong(a[1]),a[2]);}catch(Exception ignored){}
         byte[] pn=vault.get("profile_name");if(pn!=null)profileName=new String(pn,StandardCharsets.UTF_8);
-        profileConfirmed=flag("tor6_profile_confirmed",false);consent=flag("tor6_enabled",true);shareAvatar=flag("tor6_share_avatar",false);readReceipts=flag("tor11_read_receipts",true);shareOnline=flag("tor11_online",true);notificationPreview=flag("notification_preview",false);backgroundPull=flag("tor26_background_pull",true);autoStart=flag("tor30_autostart",true);shareActivity=flag("tor28_activity",false);transferAlerts=flag("tor28_transfer_alerts",true);
+        profileConfirmed=flag("tor6_profile_confirmed",false);consent=flag("tor6_enabled",true);shareAvatar=flag("tor6_share_avatar",false);readReceipts=flag("tor11_read_receipts",true);shareOnline=flag("tor11_online",true);notificationPreview=flag("notification_preview",false);backgroundPull=flag("tor26_background_pull",true);autoStart=flag("tor30_autostart",true);shareActivity=flag("tor28_activity",false);transferAlerts=flag("tor28_transfer_alerts",true);updateCheck=flag("update_check",true);
         try{byte[] ab=vault.get("auto_backup_interval");autoBackupInterval=ab!=null&&ab.length==1?ab[0]&0xff:0;}catch(Exception ignored){}
         byte[] cap=vault.get("tor6_capability");if(cap==null){cap=SignalCrypto.random(32);vault.put("tor6_capability",cap);}inviteCap=SignalCrypto.hex(cap);Arrays.fill(cap,(byte)0);
         pruneMedia();LocalBackup.cleanOld(c,blobs.root);notices=new ChatNotifications(c);loadRequests();intros=IntroBook.decode(vault.get("veylo15_introductions"));expireIntros();restoreGroupRoutes();
@@ -337,6 +337,7 @@ final class ChatRuntime implements MediaActions.Host {
         changedState();
     }
     void setTransferAlerts(boolean enabled)throws Exception{vault.put("tor28_transfer_alerts",flagByte(enabled));transferAlerts=enabled;if(!enabled)notices.clearTransferAlerts();changedState();}
+    void setUpdateCheck(boolean enabled)throws Exception{vault.put("update_check",flagByte(enabled));updateCheck=enabled;changedState();}
     void setWallpaper(boolean dark,int color,int style)throws Exception{
         byte[] c=new byte[]{(byte)(color>>24),(byte)(color>>16),(byte)(color>>8),(byte)color};
         vault.put(dark?"wallpaper_dark":"wallpaper_light",c);vault.put(dark?"wallpaper_style_dark":"wallpaper_style_light",new byte[]{(byte)style});

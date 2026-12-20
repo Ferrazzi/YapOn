@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YapOn — Messaggistica Privata</title>
+    <meta name="description" content="YapOn è un'app di messaggistica peer-to-peer che protegge le tue conversazioni con crittografia end-to-end su rete Tor.">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --accent: #007D81;
+            --accent-light: #48D2C7;
+            --dark: #102B37;
+            --bg: #F5FAFA;
+            --surface: #FFFFFF;
+            --ink: #15243C;
+            --muted: #52656D;
+        }
+        body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; }
+        a { color: var(--accent); text-decoration: none; }
+
+        /* Hero */
+        .hero {
+            background: linear-gradient(135deg, var(--dark) 0%, #0A4A50 50%, var(--accent) 100%);
+            color: white; text-align: center; padding: 80px 24px 60px; position: relative; overflow: hidden;
+        }
+        .hero::after {
+            content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 60px;
+            background: var(--bg); clip-path: ellipse(55% 100% at 50% 100%);
+        }
+        .hero h1 { font-size: 3.2rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+        .hero h1 span { color: var(--accent-light); }
+        .hero p { font-size: 1.15rem; opacity: 0.9; max-width: 520px; margin: 0 auto 32px; }
+        .hero .btn {
+            display: inline-block; background: var(--accent-light); color: var(--dark); font-weight: 700;
+            padding: 14px 36px; border-radius: 28px; font-size: 1.05rem; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .hero .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,125,129,0.35); }
+
+        /* Features */
+        .features { max-width: 960px; margin: 0 auto; padding: 60px 24px; }
+        .features h2 { text-align: center; font-size: 2rem; margin-bottom: 48px; color: var(--dark); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; }
+        .card {
+            background: var(--surface); border-radius: 16px; padding: 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            transition: transform 0.2s;
+        }
+        .card:hover { transform: translateY(-4px); }
+        .card .icon {
+            width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+            font-size: 24px; margin-bottom: 16px;
+        }
+        .card .icon.teal { background: #E0F5F5; color: var(--accent); }
+        .card .icon.green { background: #E8F5E9; color: #2E7D32; }
+        .card .icon.blue { background: #E3F2FD; color: #1565C0; }
+        .card .icon.purple { background: #F3E5F5; color: #7B1FA2; }
+        .card .icon.orange { background: #FFF3E0; color: #E65100; }
+        .card .icon.red { background: #FFEBEE; color: #C62828; }
+        .card h3 { font-size: 1.1rem; margin-bottom: 8px; }
+        .card p { color: var(--muted); font-size: 0.95rem; }
+
+        /* How it works */
+        .how { background: var(--dark); color: white; padding: 60px 24px; }
+        .how .inner { max-width: 720px; margin: 0 auto; text-align: center; }
+        .how h2 { font-size: 2rem; margin-bottom: 16px; }
+        .how p { opacity: 0.8; margin-bottom: 36px; font-size: 1.05rem; }
+        .steps { display: flex; gap: 32px; justify-content: center; flex-wrap: wrap; }
+        .step { flex: 1; min-width: 180px; max-width: 220px; }
+        .step .num {
+            width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: white;
+            display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem;
+            margin: 0 auto 12px;
+        }
+        .step h4 { margin-bottom: 6px; }
+        .step p { font-size: 0.9rem; opacity: 0.75; }
+
+        /* CTA */
+        .cta { text-align: center; padding: 60px 24px; }
+        .cta h2 { font-size: 2rem; margin-bottom: 12px; color: var(--dark); }
+        .cta p { color: var(--muted); margin-bottom: 28px; font-size: 1.05rem; }
+        .cta .btn {
+            display: inline-block; background: var(--accent); color: white; font-weight: 700;
+            padding: 14px 40px; border-radius: 28px; font-size: 1.05rem; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .cta .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,125,129,0.3); }
+
+        /* Footer */
+        footer {
+            background: var(--dark); color: rgba(255,255,255,0.6); text-align: center;
+            padding: 32px 24px; font-size: 0.85rem;
+        }
+        footer a { color: var(--accent-light); }
+
+        @media (max-width: 600px) {
+            .hero h1 { font-size: 2.4rem; }
+            .hero { padding: 60px 20px 50px; }
+        }
+    </style>
+</head>
+<body>
+
+<section class="hero">
+    <h1>Yap<span>On</span></h1>
+    <p>Messaggistica peer-to-peer su rete Tor. Nessun server, nessun numero di telefono, solo privacy.</p>
+    <a href="download.html" class="btn">Scarica YapOn</a>
+</section>
+
+<section class="features">
+    <h2>Perché scegliere YapOn</h2>
+    <div class="grid">
+        <div class="card">
+            <div class="icon teal">&#128274;</div>
+            <h3>Crittografia end-to-end</h3>
+            <p>Ogni messaggio è protetto con il protocollo Signal. Solo tu e il tuo contatto potete leggere le conversazioni.</p>
+        </div>
+        <div class="card">
+            <div class="icon green">&#127760;</div>
+            <h3>Rete Tor integrata</h3>
+            <p>Le connessioni passano attraverso la rete Tor. Il tuo indirizzo IP resta nascosto, sempre.</p>
+        </div>
+        <div class="card">
+            <div class="icon blue">&#128247;</div>
+            <h3>Foto, video e vocali</h3>
+            <p>Condividi file multimediali in modo sicuro. Visualizzatore a schermo intero, note vocali e allegati.</p>
+        </div>
+        <div class="card">
+            <div class="icon purple">&#128222;</div>
+            <h3>Chiamate e videochiamate</h3>
+            <p>Chiamate vocali e video peer-to-peer con connessione diretta tra i dispositivi tramite WebRTC.</p>
+        </div>
+        <div class="card">
+            <div class="icon orange">&#128506;</div>
+            <h3>Condivisione posizione</h3>
+            <p>Invia la tua posizione con anteprima mappa OpenStreetMap e indirizzo automatico.</p>
+        </div>
+        <div class="card">
+            <div class="icon red">&#128293;</div>
+            <h3>Messaggi effimeri</h3>
+            <p>Imposta un timer per far sparire automaticamente i messaggi dopo 24 ore, 7 giorni o 90 giorni.</p>
+        </div>
+    </div>
+</section>
+
+<section class="how">
+    <div class="inner">
+        <h2>Come funziona</h2>
+        <p>YapOn non usa server centrali. I messaggi viaggiano direttamente da un telefono all'altro.</p>
+        <div class="steps">
+            <div class="step">
+                <div class="num">1</div>
+                <h4>Installa</h4>
+                <p>Scarica l'APK e installalo sul tuo dispositivo Android.</p>
+            </div>
+            <div class="step">
+                <div class="num">2</div>
+                <h4>Crea il profilo</h4>
+                <p>Scegli un nome. Nessun numero di telefono o email richiesti.</p>
+            </div>
+            <div class="step">
+                <div class="num">3</div>
+                <h4>Condividi l'invito</h4>
+                <p>Scambia il tuo codice invito con gli amici tramite QR code o link.</p>
+            </div>
+            <div class="step">
+                <div class="num">4</div>
+                <h4>Chatta in privato</h4>
+                <p>Messaggia, chiama e condividi in totale sicurezza.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="cta">
+    <h2>Inizia a chattare in privato</h2>
+    <p>Scarica YapOn gratuitamente. Nessuna registrazione, nessun tracciamento.</p>
+    <a href="download.html" class="btn">Scarica ora</a>
+</section>
+
+<footer>
+    <p>&copy; 2024 YapOn &mdash; Messaggistica privata peer-to-peer<br>
+    <a href="https://github.com/Ferrazzi/YapOn">GitHub</a></p>
+</footer>
+
+</body>
+</html>
