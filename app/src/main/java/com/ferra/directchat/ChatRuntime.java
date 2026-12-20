@@ -84,6 +84,7 @@ final class ChatRuntime implements MediaActions.Host {
     String profileName="",onion="",inviteCap="",status="Tor sospeso";
     BlobStore.Meta ownAvatar;
     int wallpaperLight=-1,wallpaperDark=-1,wallpaperStyleLight,wallpaperStyleDark;
+    String wallpaperImageLight="",wallpaperImageDark="";
     String notificationSoundUri="";
     CallManager callManager;
     private Session callSession;
@@ -167,6 +168,8 @@ final class ChatRuntime implements MediaActions.Host {
         byte[] wd=vault.get("wallpaper_dark");if(wd!=null&&wd.length==4)wallpaperDark=((wd[0]&0xff)<<24)|((wd[1]&0xff)<<16)|((wd[2]&0xff)<<8)|(wd[3]&0xff);
         byte[] wsl=vault.get("wallpaper_style_light");wallpaperStyleLight=wsl!=null&&wsl.length==1?wsl[0]&0xff:0;
         byte[] wsd=vault.get("wallpaper_style_dark");wallpaperStyleDark=wsd!=null&&wsd.length==1?wsd[0]&0xff:0;
+        byte[] wil=vault.get("wallpaper_image_light");if(wil!=null)wallpaperImageLight=new String(wil,StandardCharsets.UTF_8);
+        byte[] wid=vault.get("wallpaper_image_dark");if(wid!=null)wallpaperImageDark=new String(wid,StandardCharsets.UTF_8);
         byte[] ns=vault.get("notification_sound");if(ns!=null)notificationSoundUri=new String(ns,StandardCharsets.UTF_8);
         // No long-term document grants are part of the chat database. Clean up grants left after a process kill.
         for(android.content.UriPermission grant:c.getContentResolver().getPersistedUriPermissions())try{if(grant.isReadPermission())c.getContentResolver().releasePersistableUriPermission(grant.getUri(),android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
@@ -338,9 +341,14 @@ final class ChatRuntime implements MediaActions.Host {
         if(dark){wallpaperDark=color;wallpaperStyleDark=style;}else{wallpaperLight=color;wallpaperStyleLight=style;}changedState();
     }
     void resetWallpaper(boolean dark)throws Exception{
-        java.util.Map<String,byte[]> m=new java.util.HashMap<>();m.put(dark?"wallpaper_dark":"wallpaper_light",new byte[0]);m.put(dark?"wallpaper_style_dark":"wallpaper_style_light",new byte[0]);vault.putAll(m);
-        if(dark){wallpaperDark=-1;wallpaperStyleDark=0;}else{wallpaperLight=-1;wallpaperStyleLight=0;}changedState();
+        java.util.Map<String,byte[]> m=new java.util.HashMap<>();m.put(dark?"wallpaper_dark":"wallpaper_light",new byte[0]);m.put(dark?"wallpaper_style_dark":"wallpaper_style_light",new byte[0]);m.put(dark?"wallpaper_image_dark":"wallpaper_image_light",new byte[0]);vault.putAll(m);
+        if(dark){wallpaperDark=-1;wallpaperStyleDark=0;wallpaperImageDark="";}else{wallpaperLight=-1;wallpaperStyleLight=0;wallpaperImageLight="";}changedState();
     }
+    void setWallpaperImage(boolean dark,String path)throws Exception{
+        vault.put(dark?"wallpaper_image_dark":"wallpaper_image_light",SignalCrypto.bytes(path));
+        if(dark)wallpaperImageDark=path;else wallpaperImageLight=path;changedState();
+    }
+    File wallpaperDir(){File d=new File(context.getNoBackupFilesDir(),"wallpapers");if(!d.exists())d.mkdirs();return d;}
     void setNotificationSound(String uri)throws Exception{vault.put("notification_sound",SignalCrypto.bytes(uri));notificationSoundUri=uri;changedState();}
     void setContactNotificationSound(ChatStore.Contact c,String uri)throws Exception{c.notificationSound=uri;if(!persist())throw new IllegalStateException();changedState();}
     String effectiveSound(ChatStore.Contact c){if(!c.notificationSound.isEmpty()&&!"default".equals(c.notificationSound))return c.notificationSound;return notificationSoundUri;}

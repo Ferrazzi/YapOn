@@ -30,7 +30,7 @@ public final class MainActivity extends Activity {
     private AttachmentGallery attachmentGallery;private boolean galleryPermissionPending;
     private int screen=0,previousScreen=0,settingsReturn=0,introReturn=0;
     private static final int CHATS=0, CONTACTS=1, PROFILE=2, ADD=3, PRIVACY=4, PROTECTION=5, QUARANTINE=6, SETTINGS=7, NOTIFICATIONS=8, NETWORK=9, MAPS=10, PERMISSIONS=11, ABOUT=12, INTRODUCTIONS=13, OUTBOX=14, BACKUP=15, CALLS=16;
-    private static final int BACKUP_CREATE=630,BACKUP_OPEN=631;
+    private static final int BACKUP_CREATE=630,BACKUP_OPEN=631,WALLPAPER_IMAGE=650;
     private ProgressBar backupBar;private TextView backupLabel,backupInfo;private View backupActions;
     private int outboxReturn=CHATS,outboxLimit=100;
     private LinearLayout outboxRows;private TextView outboxBadge;
@@ -866,7 +866,11 @@ public final class MainActivity extends Activity {
             if(v==messageScroll&&messageList!=null&&ob>ot&&b-t!=ob-ot&&messageList.getHeight()-(ob-ot)-messageScroll.getScrollY()<dp(50))
                 messageScroll.scrollTo(0,Math.max(0,messageList.getHeight()-messageScroll.getHeight()));
             scheduleVisibleScan();
-        });{int wpColor=night?runtime.wallpaperDark:runtime.wallpaperLight;int wpStyle=night?runtime.wallpaperStyleDark:runtime.wallpaperStyleLight;messageScroll.setBackground(new VeyloWallpaper(wpColor!=-1?wpColor:chatBg,night,getResources().getDisplayMetrics().density,wpColor!=-1?wpStyle:VeyloWallpaper.STYLE_MESH));}messageList=column();messageList.setPadding(dp(12),dp(8),dp(12),dp(10));messageScroll.addView(messageList);
+        });{String wpImage=night?runtime.wallpaperImageDark:runtime.wallpaperImageLight;
+        if(!wpImage.isEmpty()&&new java.io.File(wpImage).exists()){
+            try{Bitmap bmp=BitmapFactory.decodeFile(wpImage);if(bmp!=null){android.graphics.drawable.BitmapDrawable bd=new android.graphics.drawable.BitmapDrawable(getResources(),bmp);bd.setGravity(Gravity.FILL);messageScroll.setBackground(bd);}else throw new Exception();}
+            catch(Exception e){messageScroll.setBackground(new VeyloWallpaper(chatBg,night,getResources().getDisplayMetrics().density,VeyloWallpaper.STYLE_MESH));}
+        }else{int wpColor=night?runtime.wallpaperDark:runtime.wallpaperLight;int wpStyle=night?runtime.wallpaperStyleDark:runtime.wallpaperStyleLight;messageScroll.setBackground(new VeyloWallpaper(wpColor!=-1?wpColor:chatBg,night,getResources().getDisplayMetrics().density,wpColor!=-1?wpStyle:VeyloWallpaper.STYLE_MESH));}}messageList=column();messageList.setPadding(dp(12),dp(8),dp(12),dp(10));messageScroll.addView(messageList);
         root.addView(messageScroll,new LinearLayout.LayoutParams(-1,0,1));refreshMessages();
         final ChatStore.Contact typingContact=displayed;composerContact=displayed.code;
         dynamicComposer=new DynamicComposer(this,night,surface,ink,muted,edge,accent,primaryFill(),secondary,danger,chatBg,
@@ -897,8 +901,63 @@ public final class MainActivity extends Activity {
         }
         String contactSoundLabel=c.notificationSound.isEmpty()||"default".equals(c.notificationSound)?"Predefinito app":ringtoneName(c.notificationSound);
         settingRow(panel,"chat","Suono notifiche",contactSoundLabel,()->{dialog.dismiss();ringtoneContact=c;pickContactNotificationSound(c);});line(panel);
+        settingRow(panel,"image","Contenuti condivisi","Foto, video, documenti, link",()->{dialog.dismiss();showChatMedia(c);});line(panel);
         settingRow(panel,"trash","Cancella chat","Elimina cronologia locale",()->{dialog.dismiss();deleteChat(c,false);},danger);line(panel);
         settingRow(panel,"profile","Elimina contatto","Rimuovi dalla rubrica YapOn",()->{dialog.dismiss();deleteChat(c,true);},danger);dialog.show();
+    }
+    private void showChatMedia(ChatStore.Contact c){
+        ArrayList<ChatStore.Message> photos=new ArrayList<>(),videos=new ArrayList<>(),docs=new ArrayList<>();
+        ArrayList<String> links=new ArrayList<>();
+        for(ChatStore.Message m:c.messages){
+            if(m.revocation!=DeleteWire.NONE)continue;
+            if(m.attachment()){
+                if("PHOTO".equals(m.kind)&&m.mime.startsWith("image/"))photos.add(m);
+                else if("PHOTO".equals(m.kind)&&m.mime.startsWith("video/"))videos.add(m);
+                else if("FILE".equals(m.kind)||"AUDIO".equals(m.kind))docs.add(m);
+            }else if(!m.text.startsWith("CALL:")&&CardCodec.parse(m.text)==null){
+                java.util.regex.Matcher matcher=java.util.regex.Pattern.compile("https?://[^\\s]+").matcher(m.text);
+                while(matcher.find())links.add(matcher.group());
+            }
+        }
+        LinearLayout panel=column();panel.setPadding(dp(16),dp(8),dp(16),dp(8));
+        String[] tabs={"Foto ("+photos.size()+")","Video ("+videos.size()+")","Documenti ("+docs.size()+")","Link ("+links.size()+")"};
+        int[] selectedTab={0};
+        LinearLayout tabRow=row();LinearLayout content=column();content.setPadding(0,dp(8),0,0);
+        Runnable[] refresh={null};
+        refresh=new Runnable[]{()->{
+            content.removeAllViews();
+            for(int i=0;i<tabRow.getChildCount();i++){TextView tv=(TextView)tabRow.getChildAt(i);tv.setTextColor(i==selectedTab[0]?accentText:ink);tv.setBackground(shape(i==selectedTab[0]?accent:edge,8));}
+            if(selectedTab[0]==0){
+                if(photos.isEmpty())layout(content,centered("Nessuna foto",14,muted,false),-1,-2);
+                else for(int i=photos.size()-1;i>=Math.max(0,photos.size()-50);i--){ChatStore.Message m=photos.get(i);TextView row=label((m.out?"Inviata":"Ricevuta")+" · "+m.name,14,ink,false);row.setPadding(dp(4),dp(6),dp(4),dp(6));layout(content,row,-1,-2);}
+            }else if(selectedTab[0]==1){
+                if(videos.isEmpty())layout(content,centered("Nessun video",14,muted,false),-1,-2);
+                else for(int i=videos.size()-1;i>=Math.max(0,videos.size()-50);i--){ChatStore.Message m=videos.get(i);TextView row=label((m.out?"Inviato":"Ricevuto")+" · "+m.name,14,ink,false);row.setPadding(dp(4),dp(6),dp(4),dp(6));layout(content,row,-1,-2);}
+            }else if(selectedTab[0]==2){
+                if(docs.isEmpty())layout(content,centered("Nessun documento",14,muted,false),-1,-2);
+                else for(int i=docs.size()-1;i>=Math.max(0,docs.size()-50);i--){ChatStore.Message m=docs.get(i);String desc="AUDIO".equals(m.kind)?"Audio":"File";TextView row=label((m.out?"Inviato":"Ricevuto")+" · "+desc+" · "+m.name,14,ink,false);row.setPadding(dp(4),dp(6),dp(4),dp(6));layout(content,row,-1,-2);}
+            }else{
+                if(links.isEmpty())layout(content,centered("Nessun link",14,muted,false),-1,-2);
+                else for(int i=links.size()-1;i>=Math.max(0,links.size()-50);i--){String link=links.get(i);TextView row=label(link,14,accent,false);row.setPadding(dp(4),dp(6),dp(4),dp(6));row.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(link)));}catch(Exception e){showError("Non è possibile aprire il link.");}});layout(content,row,-1,-2);}
+            }
+        }};
+        for(int i=0;i<tabs.length;i++){final int idx=i;final Runnable r=refresh[0];
+            TextView tv=label(tabs[i],12,i==0?accentText:ink,true);tv.setGravity(Gravity.CENTER);tv.setPadding(dp(6),dp(6),dp(6),dp(6));tv.setBackground(shape(i==0?accent:edge,8));
+            tv.setOnClickListener(v->{selectedTab[0]=idx;r.run();});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);tabRow.addView(tv,lp);
+        }
+        layout(panel,tabRow,-1,-2);layout(panel,content,-1,-2);refresh[0].run();
+        if(c.isGroup()&&c.group!=null){
+            gap(panel,16);layout(panel,label("Partecipanti ("+c.group.members.size()+")",14,accent,true),-1,-2);gap(panel,6);
+            for(GroupWire.Member member:c.group.members.values()){
+                String memberName=runtime.groupPerson(c,member.code);
+                LinearLayout mr=row();mr.setGravity(Gravity.CENTER_VERTICAL);mr.setPadding(dp(4),dp(4),dp(4),dp(4));
+                View av=contactAvatarForName(memberName,12);layout(mr,av,36,36);horizontalGap(mr,8);
+                layout(mr,label(memberName+(member.code.equals(c.group.owner)?" (admin)":""),14,ink,false),-2,-2);layout(panel,mr,-1,-2);
+            }
+        }
+        ScrollView scroll=new ScrollView(this);scroll.addView(panel);
+        dialogBuilder().setTitle("Contenuti condivisi").setView(scroll).setNegativeButton("Chiudi",null).show();
     }
 
     private void renderCallsScreen(){
@@ -1668,12 +1727,13 @@ public final class MainActivity extends Activity {
         else i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,android.provider.Settings.System.DEFAULT_NOTIFICATION_URI);
         try{startActivityForResult(i,RINGTONE_CONTACT);}catch(Exception e){showError("Selettore suoni non disponibile.");}
     }
+    private boolean wallpaperDarkMode;
     private void wallpaperPicker(){
-        boolean dark=night;
+        wallpaperDarkMode=night;boolean dark=wallpaperDarkMode;
         int current=dark?runtime.wallpaperDark:runtime.wallpaperLight;
         int currentStyle=dark?runtime.wallpaperStyleDark:runtime.wallpaperStyleLight;
+        String currentImage=dark?runtime.wallpaperImageDark:runtime.wallpaperImageLight;
         int[] colors={hex("#142832"),hex("#1B2838"),hex("#1A2E1A"),hex("#2C1A2E"),hex("#1A1A2E"),hex("#2E2A1A"),hex("#DFEDEE"),hex("#E8E0D0"),hex("#D0E8D6"),hex("#E0D0E8"),hex("#D0D8E8"),hex("#E8E4D0")};
-        String[] names={"Teal scuro","Blu scuro","Verde scuro","Viola scuro","Notte","Ambra scuro","Azzurro","Crema","Menta","Lavanda","Cielo","Sabbia"};
         LinearLayout panel=column();panel.setPadding(dp(16),dp(8),dp(16),dp(8));
         layout(panel,label(dark?"Tema scuro":"Tema chiaro",13,muted,false),-1,-2);gap(panel,10);
         LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);
@@ -1682,27 +1742,66 @@ public final class MainActivity extends Activity {
             for(int col=0;col<4&&row+col<colors.length;col++){
                 final int color=colors[row+col];
                 FrameLayout cell=new FrameLayout(this);cell.setBackground(shape(color,12));
-                if(color==current){TextView check=centered("✓",16,Color.WHITE,true);check.setGravity(Gravity.CENTER);cell.addView(check,new FrameLayout.LayoutParams(-1,-1));}
-                cell.setOnClickListener(v->{try{runtime.setWallpaper(dark,color,currentStyle);render();}catch(Exception e){showError("Non salvato.");}});
+                if(color==current&&currentImage.isEmpty()){TextView check=centered("✓",16,Color.WHITE,true);check.setGravity(Gravity.CENTER);cell.addView(check,new FrameLayout.LayoutParams(-1,-1));}
+                cell.setOnClickListener(v->{try{runtime.setWallpaperImage(dark,"");runtime.setWallpaper(dark,color,currentStyle);render();}catch(Exception e){showError("Non salvato.");}});
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));r.addView(cell,lp);
             }
             layout(grid,r,-1,-2);
         }
-        layout(panel,grid,-1,-2);gap(panel,12);
+        layout(panel,grid,-1,-2);gap(panel,8);
+        layout(panel,action("Colore personalizzato",false,()->showColorPicker(dark,currentStyle)),-1,42);gap(panel,12);
         layout(panel,label("Stile",13,accent,true),-1,-2);gap(panel,6);
-        String[] styleNames={"Reticolo","Tinta unita","Puntini","Onde"};
-        int[] styles={VeyloWallpaper.STYLE_MESH,VeyloWallpaper.STYLE_SOLID,VeyloWallpaper.STYLE_DOTS,VeyloWallpaper.STYLE_WAVES};
+        String[] styleNames={"Reticolo","Tinta unita","Puntini","Onde","Gradiente"};
+        int[] styles={VeyloWallpaper.STYLE_MESH,VeyloWallpaper.STYLE_SOLID,VeyloWallpaper.STYLE_DOTS,VeyloWallpaper.STYLE_WAVES,VeyloWallpaper.STYLE_GRADIENT};
         LinearLayout styleRow=row();
         for(int i=0;i<styles.length;i++){
             final int s=styles[i];
-            TextView btn=label(styleNames[i],13,s==currentStyle?accentText:ink,true);btn.setGravity(Gravity.CENTER);btn.setPadding(dp(10),dp(8),dp(10),dp(8));
-            btn.setBackground(shape(s==currentStyle?accent:edge,10));
-            btn.setOnClickListener(v->{try{int c2=dark?runtime.wallpaperDark:runtime.wallpaperLight;runtime.setWallpaper(dark,c2!=-1?c2:chatBg,s);render();}catch(Exception e){showError("Non salvato.");}});
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(3),0,dp(3),0);styleRow.addView(btn,lp);
+            TextView btn=label(styleNames[i],12,s==currentStyle&&currentImage.isEmpty()?accentText:ink,true);btn.setGravity(Gravity.CENTER);btn.setPadding(dp(6),dp(8),dp(6),dp(8));
+            btn.setBackground(shape(s==currentStyle&&currentImage.isEmpty()?accent:edge,10));
+            btn.setOnClickListener(v->{try{runtime.setWallpaperImage(dark,"");int c2=dark?runtime.wallpaperDark:runtime.wallpaperLight;runtime.setWallpaper(dark,c2!=-1?c2:chatBg,s);render();}catch(Exception e){showError("Non salvato.");}});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);styleRow.addView(btn,lp);
         }
         layout(panel,styleRow,-1,-2);gap(panel,12);
+        layout(panel,action("Scegli immagine",false,this::pickWallpaperImage),-1,42);gap(panel,8);
+        if(!currentImage.isEmpty()){layout(panel,centered("Immagine impostata",12,accent,true),-1,-2);gap(panel,8);}
         layout(panel,action("Ripristina predefinito",false,()->{try{runtime.resetWallpaper(dark);render();}catch(Exception e){showError("Non salvato.");}}),-1,-2);
         dialogBuilder().setTitle("Sfondo chat").setView(panel).setPositiveButton("Chiudi",null).show();
+    }
+    private void pickWallpaperImage(){
+        try{Intent i=new Intent(Intent.ACTION_PICK,android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);i.setType("image/*");startActivityForResult(i,WALLPAPER_IMAGE);}catch(Exception e){showError("Galleria non disponibile.");}
+    }
+    private void saveWallpaperImage(Uri uri){
+        try{
+            java.io.File dir=runtime.wallpaperDir();
+            java.io.File out=new java.io.File(dir,(wallpaperDarkMode?"dark":"light")+".jpg");
+            try(java.io.InputStream in=getContentResolver().openInputStream(uri);java.io.FileOutputStream fos=new java.io.FileOutputStream(out)){
+                if(in==null)throw new java.io.IOException();
+                Bitmap bmp=BitmapFactory.decodeStream(in);if(bmp==null)throw new java.io.IOException("Immagine non valida");
+                int maxDim=1920;if(bmp.getWidth()>maxDim||bmp.getHeight()>maxDim){float scale=Math.min((float)maxDim/bmp.getWidth(),(float)maxDim/bmp.getHeight());bmp=Bitmap.createScaledBitmap(bmp,(int)(bmp.getWidth()*scale),(int)(bmp.getHeight()*scale),true);}
+                bmp.compress(Bitmap.CompressFormat.JPEG,85,fos);bmp.recycle();
+            }
+            runtime.setWallpaperImage(wallpaperDarkMode,out.getAbsolutePath());render();
+        }catch(Exception e){showError("Immagine non salvata.");}
+    }
+    private void showColorPicker(boolean dark,int currentStyle){
+        LinearLayout panel=column();panel.setPadding(dp(16),dp(12),dp(16),dp(12));
+        layout(panel,label("Trascina per scegliere il colore",14,muted,false),-1,-2);gap(panel,10);
+        android.widget.SeekBar hueBar=new android.widget.SeekBar(this);hueBar.setMax(360);hueBar.setProgress(180);
+        android.widget.SeekBar satBar=new android.widget.SeekBar(this);satBar.setMax(100);satBar.setProgress(50);
+        android.widget.SeekBar lightBar=new android.widget.SeekBar(this);lightBar.setMax(100);lightBar.setProgress(dark?25:75);
+        View preview=new View(this);float[] hsv={180f,0.5f,dark?0.25f:0.75f};preview.setBackground(shape(Color.HSVToColor(hsv),14));
+        layout(panel,preview,-1,dp(48));gap(panel,10);
+        layout(panel,label("Tonalità",12,muted,false),-1,-2);layout(panel,hueBar,-1,-2);gap(panel,4);
+        layout(panel,label("Saturazione",12,muted,false),-1,-2);layout(panel,satBar,-1,-2);gap(panel,4);
+        layout(panel,label("Luminosità",12,muted,false),-1,-2);layout(panel,lightBar,-1,-2);
+        android.widget.SeekBar.OnSeekBarChangeListener listener=new android.widget.SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(android.widget.SeekBar s,int p,boolean u){hsv[0]=hueBar.getProgress();hsv[1]=satBar.getProgress()/100f;hsv[2]=lightBar.getProgress()/100f;preview.setBackground(shape(Color.HSVToColor(hsv),14));}
+            public void onStartTrackingTouch(android.widget.SeekBar s){}public void onStopTrackingTouch(android.widget.SeekBar s){}
+        };
+        hueBar.setOnSeekBarChangeListener(listener);satBar.setOnSeekBarChangeListener(listener);lightBar.setOnSeekBarChangeListener(listener);
+        dialogBuilder().setTitle("Colore personalizzato").setView(panel).setPositiveButton("Applica",(d,w)->{
+            try{int color=Color.HSVToColor(hsv);runtime.setWallpaperImage(dark,"");runtime.setWallpaper(dark,color,currentStyle);render();}catch(Exception e){showError("Non salvato.");}
+        }).setNegativeButton("Annulla",null).show();
     }
     private void share(){
         if(!runtime.torReady||runtime.onion.isEmpty()){showError("Attendi la connessione Tor per generare l'invito.");return;}
@@ -1731,7 +1830,7 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){if(runtime!=null&&runtime.backupBusy)return;if(media!=null&&media.isRecording()){media.finishRecord(false);return;}if(dynamicComposer!=null&&dynamicComposer.isEmojiOpen()){dynamicComposer.closeEmoji(false);return;}if(setup!=null){setupBack();return;}if(!selectedIds.isEmpty()){clearSelection();return;}if(picker!=null){finishPicker();return;}if(screen==INTRODUCTIONS){backIntroductions();return;}if(screen==OUTBOX){backOutbox();return;}if(isSettingsPage(screen)){settingsBack();return;}if(screen==ADD){screen=previousScreen==screen?CHATS:previousScreen;render();return;}if(displayed!=null){leaveChat();return;}if(screen!=CHATS){contactFilter="";screen=CHATS;render();return;}super.onBackPressed();}
 
     @Override protected void onSaveInstanceState(Bundle b){saveSetupDraftQuietly();super.onSaveInstanceState(b);if(media!=null)media.save(b);if(qrCapture!=null)b.putString("qrCapture",qrCapture.getName());if(displayed!=null)b.putString("displayedContact",displayed.code);b.putInt("screen",screen);b.putInt("previousScreen",previousScreen);b.putInt("settingsReturn",settingsReturn);b.putInt("introReturn",introReturn);}
-    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==BACKUP_CREATE||request==BACKUP_OPEN){if(result==RESULT_OK&&data!=null&&data.getData()!=null){if(!LocalBackup.isLocalDocument(this,data.getData())){showError("Scegli una cartella locale del dispositivo (Memoria interna o Download).");return;}if(setup!=null&&!setupChosen&&request==BACKUP_OPEN){wizardRestoring=true;wizardRestoreError=null;if(!runtime.startBackup(data.getData(),true)){wizardRestoreError="File non valido o non leggibile. Verifica che il file sia un backup YapOn della stessa installazione.";}render();return;}screen=BACKUP;render();runtime.startBackup(data.getData(),request==BACKUP_OPEN);updateBackupUi();}return;}if(runtime.backupBusy)return;if(request==AV_IMPORT){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))runtime.protection.importPack(this,data.getData(),msg->{if(!isFinishing()&&!isDestroyed()){showError(msg);if(screen==PROTECTION)render();}});return;}if(request==QR_CAMERA){File f=qrCapture;qrCapture=null;if(f==null)return;revokeUriPermission(Uri.parse("content://"+getPackageName()+".capture/"+f.getName()),Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if(result==RESULT_OK)decodeQr(()->new FileInputStream(f),f::delete);else f.delete();return;}if(request==QR_IMAGE){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme())){Uri u=data.getData();decodeQr(()->getContentResolver().openInputStream(u),null);}return;}if(request==RINGTONE_APP||request==RINGTONE_CONTACT){if(result==RESULT_OK&&data!=null){Uri uri=data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);String s=uri!=null?uri.toString():"";try{if(request==RINGTONE_APP)runtime.setNotificationSound(s);else if(ringtoneContact!=null)runtime.setContactNotificationSound(ringtoneContact,s.isEmpty()?"default":s);}catch(Exception e){showError("Non salvato.");}ringtoneContact=null;if(screen==NOTIFICATIONS)render();}return;}if(media!=null)media.result(request,result,data);}
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==BACKUP_CREATE||request==BACKUP_OPEN){if(result==RESULT_OK&&data!=null&&data.getData()!=null){if(!LocalBackup.isLocalDocument(this,data.getData())){showError("Scegli una cartella locale del dispositivo (Memoria interna o Download).");return;}if(setup!=null&&!setupChosen&&request==BACKUP_OPEN){wizardRestoring=true;wizardRestoreError=null;if(!runtime.startBackup(data.getData(),true)){wizardRestoreError="File non valido o non leggibile. Verifica che il file sia un backup YapOn della stessa installazione.";}render();return;}screen=BACKUP;render();runtime.startBackup(data.getData(),request==BACKUP_OPEN);updateBackupUi();}return;}if(runtime.backupBusy)return;if(request==AV_IMPORT){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))runtime.protection.importPack(this,data.getData(),msg->{if(!isFinishing()&&!isDestroyed()){showError(msg);if(screen==PROTECTION)render();}});return;}if(request==QR_CAMERA){File f=qrCapture;qrCapture=null;if(f==null)return;revokeUriPermission(Uri.parse("content://"+getPackageName()+".capture/"+f.getName()),Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if(result==RESULT_OK)decodeQr(()->new FileInputStream(f),f::delete);else f.delete();return;}if(request==QR_IMAGE){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme())){Uri u=data.getData();decodeQr(()->getContentResolver().openInputStream(u),null);}return;}if(request==RINGTONE_APP||request==RINGTONE_CONTACT){if(result==RESULT_OK&&data!=null){Uri uri=data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);String s=uri!=null?uri.toString():"";try{if(request==RINGTONE_APP)runtime.setNotificationSound(s);else if(ringtoneContact!=null)runtime.setContactNotificationSound(ringtoneContact,s.isEmpty()?"default":s);}catch(Exception e){showError("Non salvato.");}ringtoneContact=null;if(screen==NOTIFICATIONS)render();}return;}if(request==WALLPAPER_IMAGE){if(result==RESULT_OK&&data!=null&&data.getData()!=null){saveWallpaperImage(data.getData());}return;}if(media!=null)media.result(request,result,data);}
     @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){super.onRequestPermissionsResult(code,p,result);if(code==QR_CAMERA){if(result.length>0&&result[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)launchQrCamera();return;}if(code>=SETUP_NOTIFICATIONS&&code<=SETUP_LOCATION){setupPermissionPending=false;if(setup!=null&&!isFinishing()&&!isDestroyed())render();return;}if(code==NOTIFICATION_PERMISSION){return;}if(code==GALLERY_PERMISSION){galleryPermissionPending=false;if(attachmentGallery!=null&&running)attachmentGallery.resumeGallery();return;}if(code==CALL_PERMS){boolean ok=true;for(int r:result)if(r!=android.content.pm.PackageManager.PERMISSION_GRANTED){ok=false;break;}if(ok)doStartCall(pendingCallVideo);return;}if(media!=null)media.permission(code);}
     private static String sizeText(long n){return n>=1048576?String.format(Locale.ITALIAN,"%.1f MB",n/1048576d):n>=1024?String.format(Locale.ITALIAN,"%.0f KB",n/1024d):n+" B";}
     private void chooseAvatar(String code,String purpose){
@@ -1906,7 +2005,11 @@ public final class MainActivity extends Activity {
                 if(image!=null){ImageView map=new ImageView(this);map.setAdjustViewBounds(true);map.setScaleType(ImageView.ScaleType.FIT_CENTER);map.setImageBitmap(image);map.setBackground(shape(secondary,10));map.setClipToOutline(true);map.setContentDescription("Mappa offline con indicatore della posizione");layout(v,map,-1,-2);gap(v,4);layout(v,label(p.credit,10,muted,false),-1,-2);gap(v,5);}
                 layout(v,label(p.address.isEmpty()?"Posizione GPS":p.address,16,ink,true),-1,-2);gap(v,3);layout(v,label(p.coordinates(),12,muted,false),-1,-2);
                 if(image==null){gap(v,4);layout(v,label("Anteprima offline non disponibile",12,muted,false),-1,-2);}
-                gap(v,6);layout(v,label("Apri mappa offline  ›",13,accent,true),-1,-2);v.setOnClickListener(x->openMap(p.lat,p.lon));ChatStore.Contact current=displayed;if(current!=null&&current.messages.contains(m))bindMessageMenu(v,current,m);
+                gap(v,6);LinearLayout mapBtns=row();
+                TextView offBtn=label("Mappa offline",13,accent,true);offBtn.setPadding(dp(8),dp(6),dp(8),dp(6));offBtn.setBackground(shape(edge,8));offBtn.setOnClickListener(x->openMap(p.lat,p.lon));mapBtns.addView(offBtn,new LinearLayout.LayoutParams(-2,-2));horizontalGap(mapBtns,8);
+                TextView extBtn=label("Apri in Mappe",13,accent,true);extBtn.setPadding(dp(8),dp(6),dp(8),dp(6));extBtn.setBackground(shape(edge,8));extBtn.setOnClickListener(x->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(String.format(Locale.ROOT,"geo:%f,%f?q=%f,%f(%s)",p.lat,p.lon,p.lat,p.lon,Uri.encode(p.address.isEmpty()?"Posizione":p.address)))));}catch(Exception e){showError("App mappe non disponibile.");}});
+                mapBtns.addView(extBtn,new LinearLayout.LayoutParams(-2,-2));layout(v,mapBtns,-1,-2);
+                v.setOnClickListener(x->openMap(p.lat,p.lon));ChatStore.Contact current=displayed;if(current!=null&&current.messages.contains(m))bindMessageMenu(v,current,m);
             });
         }catch(Exception|OutOfMemoryError e){runOnUiThread(()->{LinearLayout v=reference.get();if(v!=null){v.removeAllViews();layout(v,label("Posizione non disponibile",14,muted,false),-1,-2);}});}});});
     }
@@ -1946,7 +2049,26 @@ public final class MainActivity extends Activity {
     }
     private void renderCard(LinearLayout card,CardCodec c){
         LinearLayout info=row();Glyph g=new Glyph(this,c.kind.equals("LOCATION")?"location":"contacts",accent);g.setBackground(shape(secondary,12));layout(info,g,40,40);horizontalGap(info,9);LinearLayout words=column();layout(words,label(c.title,16,ink,true),-2,-2);layout(words,label(c.detail,13,muted,false),-2,-2);layout(info,words,-2,-2);layout(card,info,-2,-2);
-        card.setOnClickListener(v->{if(c.kind.equals("CONTACT"))dialogBuilder().setTitle(c.title).setMessage(c.detail).setPositiveButton("Copia numero",(d,w)->((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Numero",c.detail))).setNegativeButton("Chiudi",null).show();else openMap(c.lat,c.lon);});
+        card.setOnClickListener(v->{
+            if(c.kind.equals("CONTACT")){
+                LinearLayout panel=column();panel.setPadding(dp(16),dp(12),dp(16),dp(8));
+                View av=contactAvatarForName(c.title,18);layout(panel,av,64,64);gap(panel,8);
+                layout(panel,centered(c.title,20,ink,true),-1,-2);gap(panel,4);
+                layout(panel,centered(c.detail,16,accent,false),-1,-2);gap(panel,16);
+                layout(panel,action("Chiama",true,()->{try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+c.detail)));}catch(Exception e){showError("Telefono non disponibile.");}}),-1,46);gap(panel,8);
+                layout(panel,action("Salva in rubrica",false,()->{try{Intent i=new Intent(Intent.ACTION_INSERT,android.provider.ContactsContract.Contacts.CONTENT_URI);i.putExtra(android.provider.ContactsContract.Intents.Insert.NAME,c.title);i.putExtra(android.provider.ContactsContract.Intents.Insert.PHONE,c.detail);startActivity(i);}catch(Exception e){showError("Rubrica non disponibile.");}}),-1,46);gap(panel,8);
+                layout(panel,action("Copia numero",false,()->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Numero",c.detail));showError("Numero copiato.");}),-1,46);
+                dialogBuilder().setView(panel).setNegativeButton("Chiudi",null).show();
+            }else{
+                LinearLayout panel=column();panel.setPadding(dp(16),dp(12),dp(16),dp(8));
+                layout(panel,centered("Posizione",18,ink,true),-1,-2);gap(panel,4);
+                layout(panel,centered(c.detail,14,muted,false),-1,-2);gap(panel,16);
+                layout(panel,action("Apri mappa offline",true,()->openMap(c.lat,c.lon)),-1,46);gap(panel,8);
+                layout(panel,action("Apri in Mappe",false,()->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(String.format(Locale.ROOT,"geo:%f,%f?q=%f,%f",c.lat,c.lon,c.lat,c.lon))));}catch(Exception e){showError("App mappe non disponibile.");}}),-1,46);gap(panel,8);
+                layout(panel,action("Copia coordinate",false,()->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Coordinate",c.detail));showError("Coordinate copiate.");}),-1,46);
+                dialogBuilder().setView(panel).setNegativeButton("Chiudi",null).show();
+            }
+        });
     }
     private void showIdentity(ChatStore.Contact c){if(c.isGroup()){groupDetails(c);return;}
         dialogBuilder().setTitle("Verifica identità").setMessage("Confronta di persona o tramite un canale fidato la chiave pubblica completa e l’indirizzo Onion del contatto (non solo l’impronta breve).\n\n"+c.code+"\n"+(c.onion.isEmpty()?"Invito Onion necessario":c.onion+".onion")+"\n\nLa mia chiave:\n"+me.code).setPositiveButton("OK",null).show();

@@ -3,14 +3,20 @@ import android.graphics.*;
 import android.graphics.drawable.Drawable;
 /** A restrained, original triangular mesh behind the conversation. */
 final class VeyloWallpaper extends Drawable {
-    static final int STYLE_MESH=0,STYLE_SOLID=1,STYLE_DOTS=2,STYLE_WAVES=3;
+    static final int STYLE_MESH=0,STYLE_SOLID=1,STYLE_DOTS=2,STYLE_WAVES=3,STYLE_GRADIENT=4;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int fill,stroke,style;
     private final float cell,density;
     VeyloWallpaper(int fill,boolean dark,float density){this(fill,dark,density,STYLE_MESH);}
     VeyloWallpaper(int fill,boolean dark,float density,int style){this.fill=fill;this.stroke=dark?0x183E666A:0x48FFFFFF;this.density=density;cell=74*density;this.style=style;}
     @Override public void draw(Canvas c){
-        Rect b=getBounds(); c.save();c.clipRect(b);c.drawColor(fill);
+        Rect b=getBounds(); c.save();c.clipRect(b);
+        if(style==STYLE_GRADIENT){
+            int lighter=blendColor(fill,0xFFFFFFFF,0.25f);
+            LinearGradient grad=new LinearGradient(b.left,b.top,b.left,b.bottom,fill,lighter,Shader.TileMode.CLAMP);
+            p.setShader(grad);p.setStyle(Paint.Style.FILL);c.drawRect(b,p);p.setShader(null);c.restore();return;
+        }
+        c.drawColor(fill);
         if(style==STYLE_SOLID){c.restore();return;}
         p.setColor(stroke);p.setStrokeWidth(.8f*density);p.setStyle(Paint.Style.STROKE);
         if(style==STYLE_DOTS){
@@ -31,6 +37,9 @@ final class VeyloWallpaper extends Drawable {
             }
         }
         c.restore();
+    }
+    private static int blendColor(int c1,int c2,float ratio){
+        float inv=1f-ratio;return Color.argb(255,(int)(Color.red(c1)*inv+Color.red(c2)*ratio),(int)(Color.green(c1)*inv+Color.green(c2)*ratio),(int)(Color.blue(c1)*inv+Color.blue(c2)*ratio));
     }
     @Override public void setAlpha(int a){}
     @Override public void setColorFilter(ColorFilter f){}
