@@ -293,6 +293,12 @@ try {
         throw 'APK atteso non trovato o vuoto.'
     }
     Write-Host ('APK: ' + $apk) -ForegroundColor Green
+    $outputDir = Join-Path $root 'output'
+    if (-not (Test-Path -LiteralPath $outputDir -PathType Container)) { New-Item -ItemType Directory -Path $outputDir -Force | Out-Null }
+    $outputApk = Join-Path $outputDir (Split-Path $apk -Leaf)
+    Copy-Item -LiteralPath $apk -Destination $outputApk -Force
+    if ($mode -eq '2' -and (Test-Path -LiteralPath ($apk + '.sha256'))) { Copy-Item -LiteralPath ($apk + '.sha256') -Destination ($outputApk + '.sha256') -Force }
+    Write-Host ('Copia in: ' + $outputApk) -ForegroundColor Green
 
     Step '[3/4] Selezione dispositivo ADB'
     & $adb start-server | Out-Host
