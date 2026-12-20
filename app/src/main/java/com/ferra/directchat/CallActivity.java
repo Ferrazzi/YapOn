@@ -78,7 +78,11 @@ public final class CallActivity extends Activity {
         topInfo=center;
         avatarView=new ImageView(this);avatarView.setScaleType(ImageView.ScaleType.CENTER_CROP);
         avatarView.setImageBitmap(createAvatar(contactName));
+        GradientDrawable clip=new GradientDrawable();clip.setShape(GradientDrawable.OVAL);clip.setColor(0xFF5B8DEF);
+        avatarView.setBackground(clip);avatarView.setClipToOutline(true);
+        avatarView.setOutlineProvider(new ViewOutlineProvider(){public void getOutline(View v,android.graphics.Outline o){o.setOval(0,0,v.getWidth(),v.getHeight());}});
         center.addView(avatarView,new LinearLayout.LayoutParams(dp(96),dp(96)));
+        loadContactAvatar();
         gap(center,16);
         nameLabel=text(contactName,28,Color.WHITE,true);nameLabel.setGravity(Gravity.CENTER);
         center.addView(nameLabel,new LinearLayout.LayoutParams(-1,-2));gap(center,8);
@@ -354,6 +358,21 @@ public final class CallActivity extends Activity {
     private TextView text(String s,int sp,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(sp);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);return t;}
     private void gap(LinearLayout p,int dp){View v=new View(this);p.addView(v,new LinearLayout.LayoutParams(-1,dp(dp)));}
     private void gap2(LinearLayout p,int dp){View v=new View(this);p.addView(v,new LinearLayout.LayoutParams(dp(dp),-2));}
+    private void loadContactAvatar(){
+        ChatStore.Contact c=contactCode!=null?runtime.store.find(contactCode):null;
+        if(c==null||c.avatar.isEmpty())return;
+        try{
+            BlobStore.Meta m=new BlobStore.Meta(c.avatar,c.avatarSize,c.avatarHash);
+            new Thread(()->{
+                try{
+                    byte[]bytes=runtime.blobs.small(m,FileWire.AVATAR_LIMIT);
+                    Bitmap bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.length);
+                    java.util.Arrays.fill(bytes,(byte)0);
+                    if(bmp!=null)runOnUiThread(()->{if(!isFinishing())avatarView.setImageBitmap(bmp);});
+                }catch(Exception|OutOfMemoryError ignored){}
+            }).start();
+        }catch(Exception ignored){}
+    }
     private Bitmap createAvatar(String name){
         int size=96;Bitmap bmp=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
         Canvas cv=new Canvas(bmp);Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);

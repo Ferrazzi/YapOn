@@ -50,7 +50,7 @@ final class CallManager {
         boolean video=data.charAt(0)=='1';
         String sdp=data.substring(2);
         videoEnabled=video;state=RINGING_IN;pendingOffer=new SessionDescription(SessionDescription.Type.OFFER,sdp);
-        callback.onCallState(state);
+        handler.post(()->callback.onCallState(state));
     }
     private SessionDescription pendingOffer;
     SessionDescription getPendingOffer(){return pendingOffer;}
@@ -59,7 +59,8 @@ final class CallManager {
         boolean video=data.charAt(0)=='1';videoEnabled=video;
         String sdp=data.substring(2);
         peer.setRemoteDescription(new SdpAdapter("setRemote"),new SessionDescription(SessionDescription.Type.ANSWER,sdp));
-        state=ACTIVE;startTime=System.currentTimeMillis();callback.onCallState(state);
+        state=ACTIVE;startTime=System.currentTimeMillis();
+        handler.post(()->callback.onCallState(state));
     }
     void handleIce(String data){
         if(peer==null)return;
@@ -85,8 +86,11 @@ final class CallManager {
         if(peer!=null){peer.close();peer=null;}
         if(factory!=null){factory.dispose();factory=null;}
         pendingOffer=null;contactCode="";
-        callback.onCallEnded(code,wasVideo,reason,duration);
-        callback.onCallState(ENDED);
+        int endReason=reason;
+        handler.post(()->{
+            callback.onCallEnded(code,wasVideo,endReason,duration);
+            callback.onCallState(ENDED);
+        });
         handler.postDelayed(()->{state=IDLE;callback.onCallState(IDLE);},1500);
     }
     void toggleMute(){muted=!muted;if(localAudio!=null)localAudio.setEnabled(!muted);callback.onCallState(state);}
@@ -121,7 +125,12 @@ final class CallManager {
             public void onDataChannel(DataChannel c){}
             public void onRenegotiationNeeded(){}
             public void onIceConnectionChange(PeerConnection.IceConnectionState s){
-                handler.post(()->{if(s==PeerConnection.IceConnectionState.DISCONNECTED||s==PeerConnection.IceConnectionState.FAILED)endCall(true,END_FAILED);});
+                handler.post(()->{
+                    if(s==PeerConnection.IceConnectionState.CONNECTED&&state==RINGING_OUT){
+                        state=ACTIVE;startTime=System.currentTimeMillis();callback.onCallState(state);
+                    }
+                    if(s==PeerConnection.IceConnectionState.DISCONNECTED||s==PeerConnection.IceConnectionState.FAILED)endCall(true,END_FAILED);
+                });
             }
             public void onIceConnectionReceivingChange(boolean b){}
             public void onIceGatheringChange(PeerConnection.IceGatheringState s){}

@@ -108,7 +108,6 @@ final class ChatRuntime implements MediaActions.Host {
         if(callManager!=null)return;
         callManager=new CallManager(context,new CallManager.Callback(){
             public void onCallState(int state){
-                android.util.Log.d("YapOn","onCallState: "+state);
                 changedState();
                 if(state==CallManager.RINGING_IN){
                     String code=callManager.contactCode;boolean vid=callManager.videoEnabled;
@@ -1463,7 +1462,7 @@ final class ChatRuntime implements MediaActions.Host {
             }catch(Exception e){android.util.Log.e("YapOn","callFrame error",e);}
         }
         void frame(String data){
-            if(data.startsWith("M ")&&data.length()>39&&data.substring(39).startsWith("CSIG:")){android.util.Log.d("YapOn","CSIG recv: "+data.substring(44,Math.min(74,data.length())));callFrame(data.substring(44));return;}
+            if(data.startsWith("M ")&&data.length()>39&&data.substring(39).startsWith("CSIG:")){callFrame(data.substring(44));return;}
             if(ActivityWire.control(data)){activityFrame(data);return;}
             if(ReactionWire.control(data)){lastActivity=SystemClock.elapsedRealtime();reactionFrame(this,data);return;}
             if(IntroWire.control(data)){lastActivity=SystemClock.elapsedRealtime();introFrame(this,data);flush();return;}
