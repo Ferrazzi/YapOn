@@ -684,7 +684,7 @@ public final class MainActivity extends Activity {
         String[] abNames={"Disattivato","Giornaliero","Settimanale","Mensile"};
         settingRow(storage,"refresh","Backup automatico",abNames[runtime.autoBackupInterval]+(runtime.lastBackup>0?" · ultimo: "+new SimpleDateFormat("dd MMM",Locale.ITALIAN).format(new Date(runtime.lastBackup)):""),this::pickAutoBackupInterval);
         sectionTitle("Aggiornamento");LinearLayout upd=settingsCard(body);
-        switchRow(upd,"refresh","Controlla aggiornamenti all'avvio",runtime.updateCheck,()->{try{runtime.setUpdateCheck(!runtime.updateCheck);render();}catch(Exception e){showError("Impostazione non salvata.");}});line(upd);
+        switchRow(upd,"refresh","Controlla aggiornamenti all'avvio",runtime.updateCheck,()->{try{runtime.setUpdateCheck(!runtime.updateCheck);}catch(Exception e){showError("Impostazione non salvata.");}});line(upd);
         settingRow(upd,"download","Controlla ora","Verifica se è disponibile una nuova versione",()->{try{int vc=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;AppUpdater.check(this,vc,false);}catch(Exception ignored){}});
         sectionTitle("Configurazione");LinearLayout config=settingsCard(body);
         settingRow(config,"edit","Configurazione guidata","Riapri il wizard e rivedi le preferenze",this::openSetupReview);line(config);
@@ -2022,44 +2022,52 @@ public final class MainActivity extends Activity {
         try{startActivityForResult(i,RINGTONE_CONTACT);}catch(Exception e){showError("Selettore suoni non disponibile.");}
     }
     private boolean wallpaperDarkMode;
+    private int themeActiveTab;
     private void wallpaperPicker(){
-        wallpaperDarkMode=night;boolean dark=wallpaperDarkMode;
+        wallpaperDarkMode=night;boolean dark=wallpaperDarkMode;themeActiveTab=0;
         Dialog dialog=fullScreenDialog();
         LinearLayout root=column();root.setBackgroundColor(bg);
         LinearLayout header=row();header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(4),dp(8),dp(16),dp(8));header.setBackgroundColor(headerColor);
         Glyph back=new Glyph(this,"back",Color.WHITE);back.setPadding(dp(12),dp(12),dp(12),dp(12));back.setOnClickListener(v->dialog.dismiss());layout(header,back,48,48);
-        TextView title=label("Tema della chat",18,Color.WHITE,true);title.setPadding(dp(8),0,0,0);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        TextView titleV=label("Tema della chat",18,Color.WHITE,true);titleV.setPadding(dp(8),0,0,0);header.addView(titleV,new LinearLayout.LayoutParams(0,-2,1));
         layout(root,header,-1,-2);
         FrameLayout preview=new FrameLayout(this);preview.setMinimumHeight(dp(160));
-        int bubbleColor=dark?runtime.bubbleDark:runtime.bubbleLight;int defBubble=hex(dark?"#1F4D4B":"#C9F0E7");int bc=bubbleColor!=-1?bubbleColor:defBubble;
-        int wpColor=dark?runtime.wallpaperDark:runtime.wallpaperLight;int wpStyle=dark?runtime.wallpaperStyleDark:runtime.wallpaperStyleLight;
-        String wpImage=dark?runtime.wallpaperImageDark:runtime.wallpaperImageLight;
-        if(wpImage!=null&&!wpImage.isEmpty()){try{Bitmap bmp=BitmapFactory.decodeFile(wpImage);if(bmp!=null){android.widget.ImageView iv=new android.widget.ImageView(this);iv.setImageBitmap(bmp);iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);preview.addView(iv,new FrameLayout.LayoutParams(-1,-1));}}catch(Exception ignored){}}
-        else{preview.setBackground(new VeyloWallpaper(wpColor!=-1?wpColor:chatBg,dark,getResources().getDisplayMetrics().density,wpColor!=-1?wpStyle:VeyloWallpaper.STYLE_MESH));}
-        LinearLayout chatPreview=column();chatPreview.setPadding(dp(16),dp(16),dp(16),dp(16));
-        LinearLayout inRow=row();inRow.setGravity(Gravity.LEFT);TextView inMsg=label("Ciao, come stai? \uD83D\uDE0A",14,ink,false);inMsg.setBackground(shape(surface,16));inMsg.setPadding(dp(12),dp(8),dp(12),dp(8));layout(inRow,inMsg,-2,-2);layout(chatPreview,inRow,-1,-2);gap(chatPreview,6);
-        LinearLayout outRow=row();outRow.setGravity(Gravity.RIGHT);TextView outMsg=label("Tutto bene, grazie!",14,isLightColor(bc)?0xFF15243C:Color.WHITE,false);outMsg.setBackground(shape(bc,16));outMsg.setPadding(dp(12),dp(8),dp(12),dp(8));layout(outRow,outMsg,-2,-2);layout(chatPreview,outRow,-1,-2);gap(chatPreview,6);
-        LinearLayout inRow2=row();inRow2.setGravity(Gravity.LEFT);TextView inMsg2=label("Ci vediamo stasera?",14,ink,false);inMsg2.setBackground(shape(surface,16));inMsg2.setPadding(dp(12),dp(8),dp(12),dp(8));layout(inRow2,inMsg2,-2,-2);layout(chatPreview,inRow2,-1,-2);
-        preview.addView(chatPreview,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
-        layout(root,preview,-1,dp(180));
         LinearLayout tabBar=row();tabBar.setBackgroundColor(surface);tabBar.setGravity(Gravity.CENTER);
         TextView tabBubble=label("Bolla della chat",14,ink,true);tabBubble.setGravity(Gravity.CENTER);tabBubble.setPadding(dp(16),dp(12),dp(16),dp(12));
         TextView tabBg=label("Sfondo",14,muted,true);tabBg.setGravity(Gravity.CENTER);tabBg.setPadding(dp(16),dp(12),dp(16),dp(12));
         LinearLayout tabBubbleWrap=column();tabBubbleWrap.setGravity(Gravity.CENTER_HORIZONTAL);tabBubbleWrap.addView(tabBubble);View ind1=new View(this);ind1.setBackgroundColor(accent);tabBubbleWrap.addView(ind1,new LinearLayout.LayoutParams(-1,dp(3)));
         LinearLayout tabBgWrap=column();tabBgWrap.setGravity(Gravity.CENTER_HORIZONTAL);tabBgWrap.addView(tabBg);View ind2=new View(this);ind2.setBackgroundColor(Color.TRANSPARENT);tabBgWrap.addView(ind2,new LinearLayout.LayoutParams(-1,dp(3)));
         tabBar.addView(tabBubbleWrap,new LinearLayout.LayoutParams(0,-2,1));tabBar.addView(tabBgWrap,new LinearLayout.LayoutParams(0,-2,1));
-        layout(root,tabBar,-1,-2);
+        layout(root,preview,-1,dp(180));layout(root,tabBar,-1,-2);
         FrameLayout content=new FrameLayout(this);
-        Runnable[] showTab={null,null};
-        showTab[0]=()->{content.removeAllViews();content.addView(buildBubbleTab(dark,dialog));tabBubble.setTextColor(ink);tabBg.setTextColor(muted);ind1.setBackgroundColor(accent);ind2.setBackgroundColor(Color.TRANSPARENT);};
-        showTab[1]=()->{content.removeAllViews();content.addView(buildBackgroundTab(dark,dialog));tabBubble.setTextColor(muted);tabBg.setTextColor(ink);ind1.setBackgroundColor(Color.TRANSPARENT);ind2.setBackgroundColor(accent);};
-        tabBubbleWrap.setOnClickListener(v->showTab[0].run());tabBgWrap.setOnClickListener(v->showTab[1].run());
-        showTab[0].run();
+        Runnable[] refreshPreview={null};
+        refreshPreview[0]=()->{
+            preview.removeAllViews();preview.setBackground(null);
+            int bc2=dark?runtime.bubbleDark:runtime.bubbleLight;int defB=hex(dark?"#1F4D4B":"#C9F0E7");int bCol=bc2!=-1?bc2:defB;
+            int wc=dark?runtime.wallpaperDark:runtime.wallpaperLight;int ws=dark?runtime.wallpaperStyleDark:runtime.wallpaperStyleLight;
+            String wi=dark?runtime.wallpaperImageDark:runtime.wallpaperImageLight;
+            if(wi!=null&&!wi.isEmpty()){try{Bitmap bmp=BitmapFactory.decodeFile(wi);if(bmp!=null){android.widget.ImageView iv=new android.widget.ImageView(this);iv.setImageBitmap(bmp);iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);preview.addView(iv,new FrameLayout.LayoutParams(-1,-1));}}catch(Exception ignored){}}
+            else{preview.setBackground(new VeyloWallpaper(wc!=-1?wc:chatBg,dark,getResources().getDisplayMetrics().density,wc!=-1?ws:VeyloWallpaper.STYLE_MESH));}
+            LinearLayout cp=column();cp.setPadding(dp(16),dp(16),dp(16),dp(16));
+            LinearLayout ir=row();ir.setGravity(Gravity.LEFT);TextView im=label("Ciao, come stai? \uD83D\uDE0A",14,ink,false);im.setBackground(shape(surface,16));im.setPadding(dp(12),dp(8),dp(12),dp(8));layout(ir,im,-2,-2);layout(cp,ir,-1,-2);gap(cp,6);
+            LinearLayout or2=row();or2.setGravity(Gravity.RIGHT);TextView om=label("Tutto bene, grazie!",14,isLightColor(bCol)?0xFF15243C:Color.WHITE,false);om.setBackground(shape(bCol,16));om.setPadding(dp(12),dp(8),dp(12),dp(8));layout(or2,om,-2,-2);layout(cp,or2,-1,-2);gap(cp,6);
+            LinearLayout ir2=row();ir2.setGravity(Gravity.LEFT);TextView im2=label("Ci vediamo stasera?",14,ink,false);im2.setBackground(shape(surface,16));im2.setPadding(dp(12),dp(8),dp(12),dp(8));layout(ir2,im2,-2,-2);layout(cp,ir2,-1,-2);
+            preview.addView(cp,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER_VERTICAL));
+        };
+        Runnable[] refreshTab={null};
+        refreshTab[0]=()->{
+            content.removeAllViews();
+            if(themeActiveTab==0){content.addView(buildBubbleTab(dark,refreshPreview[0],refreshTab[0]));tabBubble.setTextColor(ink);tabBg.setTextColor(muted);ind1.setBackgroundColor(accent);ind2.setBackgroundColor(Color.TRANSPARENT);}
+            else{content.addView(buildBackgroundTab(dark,refreshPreview[0],refreshTab[0]));tabBubble.setTextColor(muted);tabBg.setTextColor(ink);ind1.setBackgroundColor(Color.TRANSPARENT);ind2.setBackgroundColor(accent);}
+        };
+        tabBubbleWrap.setOnClickListener(v->{themeActiveTab=0;refreshTab[0].run();});
+        tabBgWrap.setOnClickListener(v->{themeActiveTab=1;refreshTab[0].run();});
+        refreshPreview[0].run();refreshTab[0].run();
         ScrollView scroll=new ScrollView(this);scroll.addView(content,new FrameLayout.LayoutParams(-1,-2));
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         dialog.setContentView(root);showFullScreenDialog(dialog);
     }
-    private LinearLayout buildBubbleTab(boolean dark,Dialog dialog){
+    private LinearLayout buildBubbleTab(boolean dark,Runnable refreshPreview,Runnable refreshTab){
         LinearLayout panel=column();panel.setPadding(dp(16),dp(16),dp(16),dp(16));
         int currentBubble=dark?runtime.bubbleDark:runtime.bubbleLight;
         int defaultBubble=hex(dark?"#1F4D4B":"#C9F0E7");
@@ -2081,16 +2089,16 @@ public final class MainActivity extends Activity {
                 GradientDrawable gd=new GradientDrawable();gd.setColor(color);gd.setCornerRadius(dp(50));
                 if(color==currentBubble||(currentBubble==-1&&color==defaultBubble)){gd.setStroke(dp(3),ink);GradientDrawable outer=new GradientDrawable();outer.setColor(Color.TRANSPARENT);outer.setCornerRadius(dp(50));outer.setStroke(dp(2),bg);cell.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{gd,outer}));}
                 else cell.setBackground(gd);
-                cell.setOnClickListener(v->{try{runtime.setBubbleColor(dark,color);render();dialog.dismiss();wallpaperPicker();}catch(Exception e){showError("Non salvato.");}});
+                cell.setOnClickListener(v->{try{runtime.setBubbleColor(dark,color);render();refreshPreview.run();refreshTab.run();}catch(Exception e){showError("Non salvato.");}});
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(52),dp(52));lp.setMargins(dp(6),dp(6),dp(6),dp(6));r.addView(cell,lp);
             }
             r.setGravity(Gravity.CENTER);layout(grid,r,-1,-2);
         }
         layout(panel,grid,-1,-2);gap(panel,16);
-        layout(panel,action("Ripristina predefinito",false,()->{try{runtime.resetBubbleColor(dark);render();dialog.dismiss();wallpaperPicker();}catch(Exception e){showError("Non salvato.");}}),-1,-2);
+        layout(panel,action("Ripristina predefinito",false,()->{try{runtime.resetBubbleColor(dark);render();refreshPreview.run();refreshTab.run();}catch(Exception e){showError("Non salvato.");}}),-1,-2);
         return panel;
     }
-    private LinearLayout buildBackgroundTab(boolean dark,Dialog dialog){
+    private LinearLayout buildBackgroundTab(boolean dark,Runnable refreshPreview,Runnable refreshTab){
         LinearLayout panel=column();panel.setPadding(dp(16),dp(16),dp(16),dp(16));
         int current=dark?runtime.wallpaperDark:runtime.wallpaperLight;
         int currentStyle=dark?runtime.wallpaperStyleDark:runtime.wallpaperStyleLight;
@@ -2104,7 +2112,7 @@ public final class MainActivity extends Activity {
                 final int color=colors[row+col];
                 FrameLayout cell=new FrameLayout(this);cell.setBackground(shape(color,12));
                 if(color==current&&currentImage.isEmpty()){TextView check=centered("✓",16,isLightColor(color)?Color.BLACK:Color.WHITE,true);check.setGravity(Gravity.CENTER);cell.addView(check,new FrameLayout.LayoutParams(-1,-1));}
-                cell.setOnClickListener(v->{try{runtime.setWallpaperImage(dark,"");runtime.setWallpaper(dark,color,currentStyle);render();dialog.dismiss();wallpaperPicker();}catch(Exception e){showError("Non salvato.");}});
+                cell.setOnClickListener(v->{try{runtime.setWallpaperImage(dark,"");runtime.setWallpaper(dark,color,currentStyle);render();refreshPreview.run();refreshTab.run();}catch(Exception e){showError("Non salvato.");}});
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));r.addView(cell,lp);
             }
             layout(grid,r,-1,-2);
@@ -2118,13 +2126,13 @@ public final class MainActivity extends Activity {
             final int s=styles[i];
             TextView btn=label(styleNames[i],12,s==currentStyle&&currentImage.isEmpty()?accentText:ink,true);btn.setGravity(Gravity.CENTER);btn.setPadding(dp(6),dp(8),dp(6),dp(8));
             btn.setBackground(shape(s==currentStyle&&currentImage.isEmpty()?accent:edge,10));
-            btn.setOnClickListener(v->{try{runtime.setWallpaperImage(dark,"");int c2=dark?runtime.wallpaperDark:runtime.wallpaperLight;runtime.setWallpaper(dark,c2!=-1?c2:chatBg,s);render();dialog.dismiss();wallpaperPicker();}catch(Exception e){showError("Non salvato.");}});
+            btn.setOnClickListener(v->{try{runtime.setWallpaperImage(dark,"");int c2=dark?runtime.wallpaperDark:runtime.wallpaperLight;runtime.setWallpaper(dark,c2!=-1?c2:chatBg,s);render();refreshPreview.run();refreshTab.run();}catch(Exception e){showError("Non salvato.");}});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);styleRow.addView(btn,lp);
         }
         layout(panel,styleRow,-1,-2);gap(panel,16);
-        layout(panel,action("Scegli immagine dalla galleria",false,()->{dialog.dismiss();pickWallpaperImage();}),-1,42);gap(panel,8);
+        layout(panel,action("Scegli immagine dalla galleria",false,this::pickWallpaperImage),-1,42);gap(panel,8);
         if(!currentImage.isEmpty()){layout(panel,centered("Immagine personalizzata impostata",12,accent,true),-1,-2);gap(panel,8);}
-        layout(panel,action("Ripristina predefinito",false,()->{try{runtime.resetWallpaper(dark);render();dialog.dismiss();wallpaperPicker();}catch(Exception e){showError("Non salvato.");}}),-1,-2);
+        layout(panel,action("Ripristina predefinito",false,()->{try{runtime.resetWallpaper(dark);render();refreshPreview.run();refreshTab.run();}catch(Exception e){showError("Non salvato.");}}),-1,-2);
         return panel;
     }
     private boolean isLightColor(int color){double r=(Color.red(color)/255.0),g=(Color.green(color)/255.0),b=(Color.blue(color)/255.0);return 0.299*r+0.587*g+0.114*b>0.5;}

@@ -37,7 +37,13 @@ final class AppUpdater {
                 String apkUrl = json.getString("apkUrl");
                 String size = json.optString("size", "");
                 JSONArray log = json.optJSONArray("changelog");
-                if (remoteCode <= currentVersionCode) return;
+                if (remoteCode <= currentVersionCode) {
+                    if (!silent) main.post(() -> {
+                        if (!activity.isFinishing() && !activity.isDestroyed())
+                            new AlertDialog.Builder(activity).setTitle("Aggiornamento").setMessage("Hai già l'ultima versione disponibile.").setPositiveButton("OK", null).show();
+                    });
+                    return;
+                }
                 StringBuilder changes = new StringBuilder();
                 changes.append("Versione ").append(remoteName);
                 if (!size.isEmpty()) changes.append(" · ").append(size);

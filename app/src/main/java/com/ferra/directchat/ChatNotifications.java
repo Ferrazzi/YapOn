@@ -10,11 +10,16 @@ import android.net.Uri;
 /** Private notification by default; optional user-enabled sender and message preview. */
 final class ChatNotifications {
     static final int SERVICE_ID=100;
-    static final String SERVICE_CHANNEL="veylo_connection_v1",MESSAGE_CHANNEL="veylo_private_v1",PREVIEW_CHANNEL="veylo_preview_v1";
+    static final String SERVICE_CHANNEL="veylo_connection_v1";
+    private static final String MESSAGE_CHANNEL_BASE="veylo_private_v",PREVIEW_CHANNEL_BASE="veylo_preview_v";
+    static String MESSAGE_CHANNEL="veylo_private_v1",PREVIEW_CHANNEL="veylo_preview_v1";
     static final String OPEN_REQUESTS="com.ferra.directchat.OPEN_REQUESTS",OPEN_CHAT="com.ferra.directchat.OPEN_CHAT",OPEN_INTROS="com.ferra.directchat.OPEN_INTROS",OPEN_OUTBOX="com.ferra.directchat.OPEN_OUTBOX";
     private final Context context;private final NotificationManager manager;
     ChatNotifications(Context c){
         context=c.getApplicationContext();manager=context.getSystemService(NotificationManager.class);
+        android.content.SharedPreferences prefs=context.getSharedPreferences("notification_channels",Context.MODE_PRIVATE);
+        int ver=prefs.getInt("channel_version",1);
+        MESSAGE_CHANNEL=MESSAGE_CHANNEL_BASE+ver;PREVIEW_CHANNEL=PREVIEW_CHANNEL_BASE+ver;
         NotificationChannel connection=new NotificationChannel(SERVICE_CHANNEL,"Connessione in background",NotificationManager.IMPORTANCE_LOW);
         connection.setDescription("Mantiene Tor e gli invii in funzione.");connection.setShowBadge(false);connection.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
         NotificationChannel messages=new NotificationChannel(MESSAGE_CHANNEL,"Avvisi privati",NotificationManager.IMPORTANCE_DEFAULT);
@@ -24,9 +29,13 @@ final class ChatNotifications {
         manager.createNotificationChannel(connection);manager.createNotificationChannel(messages);manager.createNotificationChannel(preview);
     }
     void updateChannelSound(String soundUri){
+        android.content.SharedPreferences prefs=context.getSharedPreferences("notification_channels",Context.MODE_PRIVATE);
+        int oldVer=prefs.getInt("channel_version",1);int newVer=oldVer+1;
+        prefs.edit().putInt("channel_version",newVer).apply();
+        manager.deleteNotificationChannel(MESSAGE_CHANNEL);manager.deleteNotificationChannel(PREVIEW_CHANNEL);
+        MESSAGE_CHANNEL=MESSAGE_CHANNEL_BASE+newVer;PREVIEW_CHANNEL=PREVIEW_CHANNEL_BASE+newVer;
         android.media.AudioAttributes attr=new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
         Uri sound=soundUri!=null&&!soundUri.isEmpty()?Uri.parse(soundUri):android.provider.Settings.System.DEFAULT_NOTIFICATION_URI;
-        manager.deleteNotificationChannel(MESSAGE_CHANNEL);manager.deleteNotificationChannel(PREVIEW_CHANNEL);
         NotificationChannel messages=new NotificationChannel(MESSAGE_CHANNEL,"Avvisi privati",NotificationManager.IMPORTANCE_DEFAULT);
         messages.setDescription("Messaggi, richieste e trasferimenti senza anteprima.");messages.setLockscreenVisibility(Notification.VISIBILITY_SECRET);messages.setSound(sound,attr);
         NotificationChannel preview=new NotificationChannel(PREVIEW_CHANNEL,"Messaggi con anteprima",NotificationManager.IMPORTANCE_DEFAULT);
