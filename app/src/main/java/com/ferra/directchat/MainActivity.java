@@ -2131,27 +2131,34 @@ public final class MainActivity extends Activity {
     }
     private void renderLocationAttachment(LinearLayout card,ChatStore.Message m){
         int width=(int)Math.min(360,Math.max(145,(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density-50)*.72f));
-        LinearLayout local=column();layout(card,local,width,-2);
-        TextView loading=label("Posizione",16,ink,true);layout(local,loading,-1,-2);layout(local,label("Lettura della mappa…",12,muted,false),-1,-2);
+        FrameLayout frame=new FrameLayout(this);frame.setBackground(shape(secondary,12));frame.setClipToOutline(true);
+        ImageView mapImage=new ImageView(this);mapImage.setScaleType(ImageView.ScaleType.CENTER_CROP);mapImage.setMinimumHeight(dp(160));
+        frame.addView(mapImage,new FrameLayout.LayoutParams(-1,dp(160)));
+        layout(card,frame,width,-2);
+        LinearLayout addrRow=column();addrRow.setPadding(dp(4),dp(6),dp(4),dp(2));
+        TextView addrLabel=label("Caricamento…",13,ink,true);addrLabel.setMaxLines(2);addrLabel.setEllipsize(TextUtils.TruncateAt.END);
+        layout(addrRow,addrLabel,-1,-2);
+        layout(card,addrRow,width,-2);
         if(m.out&&!m.delivered&&!m.declined)renderTransferProgress(card,m,width);
-        java.lang.ref.WeakReference<LinearLayout> reference=new java.lang.ref.WeakReference<>(local);
-        local.post(()->{if(isDestroyed()||!local.isAttachedToWindow())return;media.io.execute(()->{try{
-            LinearLayout pending=reference.get();if(pending==null||!pending.isAttachedToWindow())return;
+        java.lang.ref.WeakReference<FrameLayout> frameRef=new java.lang.ref.WeakReference<>(frame);
+        java.lang.ref.WeakReference<TextView> addrRef=new java.lang.ref.WeakReference<>(addrLabel);
+        frame.post(()->{if(isDestroyed()||!frame.isAttachedToWindow())return;media.io.execute(()->{try{
+            FrameLayout f=frameRef.get();if(f==null||!f.isAttachedToWindow())return;
             LocationPacket original=LocationPacket.decode(blobs.small(m.meta(),LocationPacket.MAX));
             LocationPacket fallback=original.image.length==0?BuiltinAtlas.position(this,original.lat,original.lon):original;
             LocationPacket p=original.image.length==0?new LocationPacket(original.lat,original.lon,original.address.isEmpty()?fallback.address:original.address,fallback.credit,fallback.image):original;
             Bitmap image=OfflineMaps.decodePreview(p);
-            runOnUiThread(()->{LinearLayout v=reference.get();if(v==null||isDestroyed()||!v.isAttachedToWindow()){if(image!=null)image.recycle();return;}v.removeAllViews();
-                if(image!=null){ImageView map=new ImageView(this);map.setAdjustViewBounds(true);map.setScaleType(ImageView.ScaleType.FIT_CENTER);map.setImageBitmap(image);map.setBackground(shape(secondary,10));map.setClipToOutline(true);map.setContentDescription("Mappa offline con indicatore della posizione");layout(v,map,-1,-2);gap(v,4);layout(v,label(p.credit,10,muted,false),-1,-2);gap(v,5);}
-                layout(v,label(p.address.isEmpty()?"Posizione GPS":p.address,16,ink,true),-1,-2);gap(v,3);layout(v,label(p.coordinates(),12,muted,false),-1,-2);
-                if(image==null){gap(v,4);layout(v,label("Anteprima offline non disponibile",12,muted,false),-1,-2);}
-                gap(v,6);LinearLayout mapBtns=row();
-                TextView offBtn=label("Mappa offline",13,accent,true);offBtn.setPadding(dp(8),dp(6),dp(8),dp(6));offBtn.setBackground(shape(edge,8));offBtn.setOnClickListener(x->openMap(p.lat,p.lon));mapBtns.addView(offBtn,new LinearLayout.LayoutParams(-2,-2));horizontalGap(mapBtns,8);
-                TextView extBtn=label("Apri in Mappe",13,accent,true);extBtn.setPadding(dp(8),dp(6),dp(8),dp(6));extBtn.setBackground(shape(edge,8));extBtn.setOnClickListener(x->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(String.format(Locale.ROOT,"geo:%f,%f?q=%f,%f(%s)",p.lat,p.lon,p.lat,p.lon,Uri.encode(p.address.isEmpty()?"Posizione":p.address)))));}catch(Exception e){showError("App mappe non disponibile.");}});
-                mapBtns.addView(extBtn,new LinearLayout.LayoutParams(-2,-2));layout(v,mapBtns,-1,-2);
-                v.setOnClickListener(x->openMap(p.lat,p.lon));ChatStore.Contact current=displayed;if(current!=null&&current.messages.contains(m))bindMessageMenu(v,current,m);
+            runOnUiThread(()->{
+                FrameLayout fv=frameRef.get();TextView av=addrRef.get();
+                if(fv==null||isDestroyed()||!fv.isAttachedToWindow()){if(image!=null)image.recycle();return;}
+                if(image!=null){ImageView mv=(ImageView)fv.getChildAt(0);mv.setImageBitmap(image);}
+                if(av!=null)av.setText(p.address.isEmpty()?p.coordinates():p.address);
+                Runnable openLoc=()->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(String.format(Locale.ROOT,"geo:%f,%f?q=%f,%f(%s)",p.lat,p.lon,p.lat,p.lon,Uri.encode(p.address.isEmpty()?"Posizione":p.address)))));}catch(Exception e){openMap(p.lat,p.lon);}};
+                fv.setOnClickListener(x->openLoc.run());
+                if(av!=null)av.setOnClickListener(x->openLoc.run());
+                ChatStore.Contact current=displayed;if(current!=null&&current.messages.contains(m))bindMessageMenu(fv,current,m);
             });
-        }catch(Exception|OutOfMemoryError e){runOnUiThread(()->{LinearLayout v=reference.get();if(v!=null){v.removeAllViews();layout(v,label("Posizione non disponibile",14,muted,false),-1,-2);}});}});});
+        }catch(Exception|OutOfMemoryError e){runOnUiThread(()->{TextView av=addrRef.get();if(av!=null)av.setText("Posizione non disponibile");});}});});
     }
     private void openMap(double lat,double lon){openAtlasViewer(lat,lon,true);}
     private void openAtlasViewer(double lat,double lon,boolean pin){
