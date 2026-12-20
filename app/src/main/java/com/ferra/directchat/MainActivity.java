@@ -1295,7 +1295,7 @@ public final class MainActivity extends Activity {
         try{android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);if(Build.VERSION.SDK_INT>=33){PersistableBundle data=new PersistableBundle();data.putBoolean("android.content.extra.IS_SENSITIVE",true);clip.getDescription().setExtras(data);}cb.setPrimaryClip(clip);showError("Copiato negli appunti.");}catch(Exception e){showError("Copia non riuscita.");}
     }
     private String messageMark(ChatStore.Message m){return m.declined?"!":m.delivered?"✓✓":m.sent?"✓":"◷";}
-    private int messageMarkColor(ChatStore.Message m){return m.declined?danger:m.remoteRead&&runtime.readReceipts?(night?0xff86CDFF:0xff147BB8):muted;}
+    private int messageMarkColor(ChatStore.Message m){return m.declined?danger:m.remoteRead&&runtime.readReceipts?(night?0xff4CAF50:0xff2E7D32):muted;}
     private String messageMarkDescription(ChatStore.Message m){return m.declined?"Invio non riuscito":m.remoteRead&&runtime.readReceipts?"Letto":m.delivered?"Consegnato":m.sent?"Invio avviato":"In coda";}
     private void scheduleVisibleScan(){timer.removeCallbacks(visibleScan);if(resumed&&picker==null&&screen==CHATS&&displayed!=null)timer.postDelayed(visibleScan,350);}
     private void scanVisibleMessages(){
@@ -2145,9 +2145,12 @@ public final class MainActivity extends Activity {
         frame.post(()->{if(isDestroyed()||!frame.isAttachedToWindow())return;media.io.execute(()->{try{
             FrameLayout f=frameRef.get();if(f==null||!f.isAttachedToWindow())return;
             LocationPacket original=LocationPacket.decode(blobs.small(m.meta(),LocationPacket.MAX));
-            LocationPacket fallback=original.image.length==0?BuiltinAtlas.position(this,original.lat,original.lon):original;
-            LocationPacket p=original.image.length==0?new LocationPacket(original.lat,original.lon,original.address.isEmpty()?fallback.address:original.address,fallback.credit,fallback.image):original;
-            Bitmap image=OfflineMaps.decodePreview(p);
+            byte[] imgData=original.image;String addr=original.address;String cred=original.credit;
+            if(imgData.length==0){byte[] osm=OsmHelper.fetchMapImage(original.lat,original.lon);if(osm.length>0){imgData=osm;cred=OsmHelper.CREDIT;}}
+            if(imgData.length==0){LocationPacket fallback=BuiltinAtlas.position(this,original.lat,original.lon);imgData=fallback.image;if(addr.isEmpty())addr=fallback.address;cred=fallback.credit;}
+            if(addr.isEmpty()){String osmAddr=OsmHelper.reverseGeocode(original.lat,original.lon);if(!osmAddr.isEmpty())addr=osmAddr;}
+            LocationPacket p=new LocationPacket(original.lat,original.lon,addr,cred.isEmpty()&&imgData.length>0?OsmHelper.CREDIT:cred,imgData);
+            Bitmap image=imgData.length>0?android.graphics.BitmapFactory.decodeByteArray(imgData,0,imgData.length):null;
             runOnUiThread(()->{
                 FrameLayout fv=frameRef.get();TextView av=addrRef.get();
                 if(fv==null||isDestroyed()||!fv.isAttachedToWindow()){if(image!=null)image.recycle();return;}

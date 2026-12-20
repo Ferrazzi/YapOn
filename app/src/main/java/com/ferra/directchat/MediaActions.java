@@ -190,17 +190,22 @@ final class MediaActions {
         locations.requestLocationUpdates(provider,0,0,locationListener,Looper.getMainLooper());LocationListener current=locationListener;timer.postDelayed(()->{if(locationListener==current){stopLocation();host.error("Posizione non trovata. Riprova all'aperto.");}},25000);
     }catch(Exception e){stopLocation();host.error("Attiva la posizione nelle impostazioni.");}}
     private void prepareOfflinePosition(String t,double lat,double lon,float accuracy){
-        AlertDialog loading=builder().setTitle("Posizione corrente").setMessage("Lettura della cartografia locale…").setNegativeButton("Annulla",null).create();
+        AlertDialog loading=builder().setTitle("Posizione corrente").setMessage("Preparazione mappa…").setNegativeButton("Annulla",null).create();
         loading.show();
         OfflineMaps.WORKER.execute(()->{try{
-            LocationPacket preview=OfflineMaps.position(app,lat,lon);Bitmap map=OfflineMaps.decodePreview(preview);
+            LocationPacket preview=OfflineMaps.position(app,lat,lon);
+            String address=preview.address;byte[] image=preview.image;String credit=preview.credit;
+            if(image.length==0){image=OsmHelper.fetchMapImage(lat,lon);credit=image.length>0?OsmHelper.CREDIT:credit;}
+            if(address.isEmpty()){String osm=OsmHelper.reverseGeocode(lat,lon);if(!osm.isEmpty())address=osm;}
+            final byte[] finalImage=image;final String finalAddress=address;final String finalCredit=credit;
+            Bitmap map=finalImage.length>0?BitmapFactory.decodeByteArray(finalImage,0,finalImage.length):null;
             timer.post(()->{if(!foreground||!loading.isShowing()||a.isFinishing()||a.isDestroyed()){if(map!=null)map.recycle();loading.dismiss();return;}loading.dismiss();
                 LinearLayout form=new LinearLayout(a);form.setOrientation(LinearLayout.VERTICAL);int pad=(int)(18*a.getResources().getDisplayMetrics().density);form.setPadding(pad,0,pad,0);
-                if(map!=null){ImageView iv=new ImageView(a);iv.setAdjustViewBounds(true);iv.setImageBitmap(map);form.addView(iv,new LinearLayout.LayoutParams(-1,-2));TextView credit=new TextView(a);credit.setText(preview.credit);credit.setTextSize(11);form.addView(credit);}
-                TextView detail=new TextView(a);detail.setText(preview.coordinates()+"\nPrecisione stimata: "+Math.round(accuracy)+" m"+(map==null?"\nMappa offline non disponibile per questa zona.":""));form.addView(detail);
-                EditText street=new EditText(a);street.setHint("Località o indirizzo (facoltativo)");street.setText(preview.address);street.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(240)});street.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);form.addView(street);TextView note=new TextView(a);note.setText(preview.address.isEmpty()?"Inserisci la via se la conosci.":preview.address.startsWith("Vicino a ")?"Località vicina suggerita. Inserisci la via se la conosci.":"Verifica l’indirizzo suggerito dall’archivio locale.");form.addView(note);
+                if(map!=null){ImageView iv=new ImageView(a);iv.setAdjustViewBounds(true);iv.setImageBitmap(map);form.addView(iv,new LinearLayout.LayoutParams(-1,-2));TextView cred=new TextView(a);cred.setText(finalCredit);cred.setTextSize(11);form.addView(cred);}
+                TextView detail=new TextView(a);detail.setText(preview.coordinates()+"\nPrecisione stimata: "+Math.round(accuracy)+" m"+(map==null?"\nMappa non disponibile per questa zona.":""));form.addView(detail);
+                EditText street=new EditText(a);street.setHint("Località o indirizzo (facoltativo)");street.setText(finalAddress);street.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(240)});street.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);form.addView(street);TextView note=new TextView(a);note.setText(finalAddress.isEmpty()?"Inserisci la via se la conosci.":"Indirizzo trovato automaticamente. Modifica se necessario.");form.addView(note);
                 builder().setTitle("Inviare la posizione?").setView(form).setPositiveButton("Invia",(d,w)->{try{
-                    LocationPacket packet=new LocationPacket(lat,lon,street.getText().toString(),preview.credit,preview.image);byte[] encoded=packet.encode();importMedia(t,"FILE","posizione.veylo",LocationPacket.MIME,()->new ByteArrayInputStream(encoded),null);
+                    LocationPacket packet=new LocationPacket(lat,lon,street.getText().toString(),finalCredit.isEmpty()&&finalImage.length>0?OsmHelper.CREDIT:finalCredit,finalImage);byte[] encoded=packet.encode();importMedia(t,"FILE","posizione.veylo",LocationPacket.MIME,()->new ByteArrayInputStream(encoded),null);
                 }catch(Exception e){host.error("Posizione non valida.");}}).setNegativeButton("Annulla",null).show();
             });
         }catch(Exception|OutOfMemoryError e){timer.post(()->{loading.dismiss();host.error("Posizione non disponibile.");});}});
