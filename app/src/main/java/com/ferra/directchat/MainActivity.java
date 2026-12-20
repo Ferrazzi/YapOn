@@ -161,6 +161,12 @@ public final class MainActivity extends Activity {
     private void notificationChannel(String id){try{startActivity(new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,id));}catch(Exception e){notificationSettings();}}
     private void notificationSettings(){try{startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}catch(Exception e){showError("Impostazioni notifiche non disponibili.");}}
     private boolean batteryExempt(){try{return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());}catch(Exception e){return false;}}
+    private void pickAutoBackupInterval(){
+        String[] labels={"Disattivato","Giornaliero","Settimanale","Mensile"};
+        dialogBuilder().setTitle("Frequenza backup automatico").setSingleChoiceItems(labels,runtime.autoBackupInterval,(d,w)->{
+            try{runtime.setAutoBackupInterval(w);d.dismiss();render();}catch(Exception e){showError("Impostazione non salvata.");}
+        }).setNegativeButton("Annulla",null).show();
+    }
     private void batterySettings(){
         boolean exempt=batteryExempt();
         dialogBuilder().setTitle("Ricezione a schermo spento").setMessage(exempt?"YapOn è escluso dall’ottimizzazione standard della batteria. Android o il produttore possono comunque applicare altri limiti.":"Per mantenere la rete Tor in ascolto senza un server di notifiche, consenti a YapOn di usare la rete in background anche a schermo spento. Potrebbe aumentare il consumo della batteria.")
@@ -370,7 +376,18 @@ public final class MainActivity extends Activity {
         layout(card2,new Glyph(this,"lock",accent),40,40);horizontalGap(card2,14);
         LinearLayout text2=column();layout(text2,label("Ripristina backup",18,ink,true),-1,-2);layout(text2,label("Chat, contatti, allegati e profilo da file locale",13,muted,false),-1,-2);
         card2.addView(text2,new LinearLayout.LayoutParams(0,-2,1));layout(card2,new Glyph(this,"chevron",muted),24,24);
-        card2.setOnClickListener(v->wizardPickBackup());layout(body,card2,-1,-2);gap(body,20);
+        card2.setOnClickListener(v->wizardPickBackup());layout(body,card2,-1,-2);gap(body,12);
+        java.io.File autoFile=ChatRuntime.autoBackupFile(this);
+        if(autoFile.exists()){
+            LinearLayout card3=row();card3.setPadding(dp(16),dp(18),dp(16),dp(18));card3.setBackground(outline(mint,edge,16));
+            layout(card3,new Glyph(this,"refresh",accent),40,40);horizontalGap(card3,14);
+            LinearLayout text3=column();layout(text3,label("Recupera profilo salvato",18,ink,true),-1,-2);
+            String date=new SimpleDateFormat("dd MMM yyyy · HH:mm",Locale.ITALIAN).format(new Date(autoFile.lastModified()));
+            layout(text3,label("Backup automatico del "+date,13,muted,false),-1,-2);
+            card3.addView(text3,new LinearLayout.LayoutParams(0,-2,1));layout(card3,new Glyph(this,"chevron",muted),24,24);
+            card3.setOnClickListener(v->wizardRestoreAutoBackup(autoFile));layout(body,card3,-1,-2);gap(body,12);
+        }
+        gap(body,8);
         wizardNote("info","Backup cifrato","Il backup è protetto dalla chiave del portachiavi Android. Funziona solo sulla stessa installazione e non è leggibile da altri.");
     }
     private void renderWizardRestore(){
@@ -403,6 +420,11 @@ public final class MainActivity extends Activity {
     private void wizardPickBackup(){
         if(runtime.backupBusy)return;
         try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_LOCAL_ONLY,true);i.setType("*/*");startActivityForResult(i,BACKUP_OPEN);}catch(Exception e){showError("Gestore dei file non disponibile.");}
+    }
+    private void wizardRestoreAutoBackup(java.io.File file){
+        if(runtime.backupBusy)return;
+        wizardRestoring=true;render();
+        if(!runtime.startFileRestore(file)){wizardRestoring=false;wizardRestoreError="Ripristino non disponibile.";render();}
     }
     private void renderSetup(){
         SetupWizard w=setup;
@@ -459,10 +481,14 @@ public final class MainActivity extends Activity {
                 wizardToggle("refresh","Avvio automatico","Riprendi la ricezione dopo il primo sblocco del telefono e dopo gli aggiornamenti, senza aprire YapOn.",w.autoStart,value->{w.autoStart=value;saveSetupDraftQuietly();},w.tor);
                 boolean exempt=false;try{exempt=getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());}catch(Exception ignored){}
                 wizardSettingsRow("info","Attività in background",exempt?"Ottimizzazione batteria esclusa":"Verifica le restrizioni batteria","Impostazioni",this::batterySettings);
+                gap(body,8);layout(body,label("Backup automatico",16,ink,true),-1,-2);gap(body,5);
+                String[] freqLabels={"Disattivato","Giornaliero","Settimanale","Mensile"};
+                wizardSettingsRow("lock","Backup profilo",freqLabels[runtime.autoBackupInterval]+" · salva chat, contatti e allegati automaticamente","Modifica",this::pickAutoBackupInterval);
                 gap(body,10);layout(body,label("Riepilogo",16,ink,true),-1,-2);gap(body,7);
                 LinearLayout summary=column();summary.setPadding(dp(14),dp(12),dp(14),dp(12));summary.setBackground(outline(surface,edge,14));
                 wizardSummary(summary,"Profilo",w.name);wizardSummary(summary,"Antivirus",w.antivirus?(w.strict?"Rigoroso":"Attivo"):"Disattivato");
                 wizardSummary(summary,"Notifiche",w.notificationPreview?"Complete":"Private");wizardSummary(summary,"Stato online",w.online?"Visibile":"Nascosto");wizardSummary(summary,"Conferme lettura",w.readReceipts?"Attive":"Disattivate");wizardSummary(summary,"Indicatori attività",w.activity?"Attivi":"Disattivati");wizardSummary(summary,"Tor",w.tor?"Attivo":"Sospeso");wizardSummary(summary,"Avvio automatico",w.tor&&w.autoStart?"Attivo":"Disattivato");
+                String[] abLabels={"Disattivato","Giornaliero","Settimanale","Mensile"};wizardSummary(summary,"Backup automatico",abLabels[runtime.autoBackupInterval]);
                 layout(body,summary,-1,-2);gap(body,8);wizardDescription("Android può sospendere il servizio o bloccarlo dopo un arresto forzato. Tor riduce l’esposizione dei dati, ma non garantisce anonimato assoluto.");
                 break;
         }
@@ -636,7 +662,9 @@ public final class MainActivity extends Activity {
         settingRow(device,"globe","Rete Tor e background",runtime.consent?(runtime.torReady?"Tor connesso":"Tor in attesa"):"Tor sospeso",this::openNetwork);line(device);
         settingRow(device,"contacts","Permessi Android","Microfono, foto, posizione e notifiche",()->settingsPage(PERMISSIONS));
         sectionTitle("Archiviazione");LinearLayout storage=settingsCard(body);
-        settingRow(storage,"lock","Backup e ripristino","Chat, contatti e allegati · file locale cifrato",()->settingsPage(BACKUP));
+        settingRow(storage,"lock","Backup e ripristino","Chat, contatti e allegati · file locale cifrato",()->settingsPage(BACKUP));line(storage);
+        String[] abNames={"Disattivato","Giornaliero","Settimanale","Mensile"};
+        settingRow(storage,"refresh","Backup automatico",abNames[runtime.autoBackupInterval]+(runtime.lastBackup>0?" · ultimo: "+new SimpleDateFormat("dd MMM",Locale.ITALIAN).format(new Date(runtime.lastBackup)):""),this::pickAutoBackupInterval);
         sectionTitle("Configurazione");LinearLayout config=settingsCard(body);
         settingRow(config,"edit","Configurazione guidata","Riapri il wizard e rivedi le preferenze",this::openSetupReview);line(config);
         settingRow(config,"info","Informazioni e diagnostica","Versione, fonti cartografiche, connessione",()->settingsPage(ABOUT));

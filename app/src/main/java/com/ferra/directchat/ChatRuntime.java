@@ -79,6 +79,7 @@ final class ChatRuntime implements MediaActions.Host {
     private static final int MAX_SESSIONS=4,MAX_REQUESTS=16;
     private Observer observer;private ChatService service;private String visible="";private final Set<String> watched=new LinkedHashSet<>();
     boolean running,consent,profileConfirmed,shareAvatar,torReady,readReceipts,shareOnline,notificationPreview,shareActivity,transferAlerts;
+    int autoBackupInterval; // 0=off, 1=daily, 2=weekly, 3=monthly
     private String typingScope="",recordScope="";private long typedAt=-1;
     String profileName="",onion="",inviteCap="",status="Tor sospeso";
     BlobStore.Meta ownAvatar;
@@ -159,6 +160,7 @@ final class ChatRuntime implements MediaActions.Host {
         byte[] av=vault.get("own_avatar");if(av!=null)try{String[] a=new String(av,StandardCharsets.UTF_8).split(":");ownAvatar=new BlobStore.Meta(a[0],Long.parseLong(a[1]),a[2]);}catch(Exception ignored){}
         byte[] pn=vault.get("profile_name");if(pn!=null)profileName=new String(pn,StandardCharsets.UTF_8);
         profileConfirmed=flag("tor6_profile_confirmed",false);consent=flag("tor6_enabled",true);shareAvatar=flag("tor6_share_avatar",false);readReceipts=flag("tor11_read_receipts",true);shareOnline=flag("tor11_online",true);notificationPreview=flag("notification_preview",false);backgroundPull=flag("tor26_background_pull",true);autoStart=flag("tor30_autostart",true);shareActivity=flag("tor28_activity",false);transferAlerts=flag("tor28_transfer_alerts",true);
+        try{byte[] ab=vault.get("auto_backup_interval");autoBackupInterval=ab!=null&&ab.length==1?ab[0]&0xff:0;}catch(Exception ignored){}
         byte[] cap=vault.get("tor6_capability");if(cap==null){cap=SignalCrypto.random(32);vault.put("tor6_capability",cap);}inviteCap=SignalCrypto.hex(cap);Arrays.fill(cap,(byte)0);
         pruneMedia();LocalBackup.cleanOld(c,blobs.root);notices=new ChatNotifications(c);loadRequests();intros=IntroBook.decode(vault.get("veylo15_introductions"));expireIntros();restoreGroupRoutes();
         byte[] wl=vault.get("wallpaper_light");if(wl!=null&&wl.length==4)wallpaperLight=((wl[0]&0xff)<<24)|((wl[1]&0xff)<<16)|((wl[2]&0xff)<<8)|(wl[3]&0xff);
@@ -171,9 +173,9 @@ final class ChatRuntime implements MediaActions.Host {
 
         transport=new TorTransport(c,vault,me,new TorTransport.Listener(){
             public void state(boolean available,String address,String info){
-                if(!running)return;torReady=available;onion=address;status=info;
+                if(!running)return;boolean wasReady=torReady;torReady=available;onion=address;status=info;
                 if(!available){onionPublished=false;dropAll();if(info.startsWith("Tor arrestato")||info.startsWith("Tor non disponibile")||info.startsWith("Avvio Tor non riuscito"))restartAt=SystemClock.elapsedRealtime()+30000;}
-                else {restartAt=0;attempts.clear();failures.clear();failureCounts.clear();}
+                else{restartAt=0;attempts.clear();failures.clear();failureCounts.clear();if(!wasReady)tryAutoBackup();}
                 changedState();
             }
             public void approve(TorHandshake.Peer peer,TorTransport.Decision decision){approvePeer(peer,decision);}
@@ -194,7 +196,7 @@ final class ChatRuntime implements MediaActions.Host {
     int backupPercent,externalImports;
     String backupStatus="";
     long lastBackup;
-    private void backupProgress(int percent,String stage){
+    void backupProgress(int percent,String stage){
         timer.post(()->{if(backupBusy){backupPercent=percent;backupStatus=stage;changedState();}});
     }
     boolean startBackup(android.net.Uri uri,boolean restore){
@@ -246,6 +248,51 @@ final class ChatRuntime implements MediaActions.Host {
                 backupBusy=false;if(wasRunning&&consent){if(service!=null)activate(service);else ChatService.ensure(context);}changedState();
             });
         },"yapon-local-backup").start();return true;
+    }
+    void setAutoBackupInterval(int interval)throws Exception{autoBackupInterval=Math.max(0,Math.min(3,interval));vault.put("auto_backup_interval",new byte[]{(byte)autoBackupInterval});}
+    boolean startFileRestore(File file){
+        if(backupBusy||externalImports>0||MediaActions.importsPending()||!upgrading.isEmpty())return false;
+        backupBusy=true;backupPercent=0;backupStatus="Verifica del backup…";
+        boolean wasRunning=running;deactivate();changedState();
+        new Thread(()->{
+            LocalBackup.Restored restored=null;String failure=null;
+            try{
+                javax.crypto.SecretKey key=vault.backupKey();
+                try(java.io.FileInputStream in=new java.io.FileInputStream(file)){restored=LocalBackup.read(in,key,me.hex,this,this::backupProgress);}
+            }catch(Exception|OutOfMemoryError ex){failure="Ripristino non riuscito: file non valido, diverso utente/installazione o spazio insufficiente.";}
+            LocalBackup.Restored result=restored;String message=failure;
+            timer.post(()->{
+                if(result!=null&&message==null){
+                    try{vault.putAll(result.values);}catch(Exception ex){
+                        backupStatus="Salvataggio non confermato. Riapri YapOn.";
+                        try{ChatService.halt(context);changedState();}catch(Exception ignored){}
+                        timer.postDelayed(()->android.os.Process.killProcess(android.os.Process.myPid()),500);return;
+                    }
+                    backupRestart=true;backupStatus="Ripristino completato. Riapri YapOn.";backupPercent=100;
+                    try{ChatService.halt(context);notices.clearAlerts();changedState();}catch(Exception ignored){}
+                    timer.postDelayed(()->android.os.Process.killProcess(android.os.Process.myPid()),500);return;
+                }else if(message!=null)backupStatus=message;
+                backupBusy=false;if(wasRunning&&consent){if(service!=null)activate(service);else ChatService.ensure(context);}changedState();
+            });
+        },"yapon-file-restore").start();return true;
+    }
+    static File autoBackupDir(Context c){File dir=new File(c.getExternalFilesDir(null),"YapOnProfile");if(!dir.exists())dir.mkdirs();return dir;}
+    static File autoBackupFile(Context c){return new File(autoBackupDir(c),"YapOn-profile.yapbackup");}
+    void tryAutoBackup(){
+        if(backupBusy||!profileConfirmed||profileName.isEmpty())return;
+        if(autoBackupInterval==0){if(lastBackup>0)return;} // first connection: always backup once
+        else{long interval=autoBackupInterval==1?86400000L:autoBackupInterval==2?604800000L:2592000000L;if(lastBackup>0&&System.currentTimeMillis()-lastBackup<interval)return;}
+        new Thread(()->{
+            try{
+                Map<String,byte[]> saved=LocalBackup.snapshotFields(this);
+                LocalBackup.Snapshot snapshot=LocalBackup.validated(vault,blobs,saved);
+                File file=autoBackupFile(context);File tmp=new File(file.getParent(),file.getName()+".tmp");
+                javax.crypto.SecretKey key=vault.backupKey();
+                try(java.io.FileOutputStream out=new java.io.FileOutputStream(tmp)){LocalBackup.write(out,key,me.hex,snapshot,blobs,(p,s)->{});}
+                if(!tmp.renameTo(file))throw new java.io.IOException("Rename failed");
+                timer.post(()->{lastBackup=System.currentTimeMillis();try{vault.put(LocalBackup.LAST,SignalCrypto.bytes(Long.toString(lastBackup)));}catch(Exception ignored){}changedState();});
+            }catch(Exception|OutOfMemoryError ignored){}
+        },"yapon-auto-backup").start();
     }
     private boolean flag(String key,boolean fallback)throws Exception{byte[] b=vault.get(key);return b==null||b.length!=1?fallback:b[0]!=0;}
     void attach(Observer o){observer=o;publishPrivacy();}
