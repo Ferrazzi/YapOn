@@ -265,7 +265,8 @@ try {
         if (-not (Test-Path -LiteralPath $keystore -PathType Leaf)) { throw ('Certificato non trovato: ' + $keystore) }
         $signer = Find-ApkSigner $sdk
         $alias = (Read-Host 'Alias chiave (Invio se contiene una sola chiave)').Trim()
-        & $gradle '--no-daemon' "-Dorg.gradle.java.home=$jdk" ':app:assembleRelease'
+        $env:JAVA_HOME = $jdk
+        & $gradle '--no-daemon' ':app:assembleRelease'
         if ($LASTEXITCODE -ne 0) { throw 'Compilazione release fallita.' }
         $unsigned = Join-Path $root 'app\build\outputs\apk\release\app-release-unsigned.apk'
         $apk = Join-Path $root 'app\build\outputs\apk\release\app-release.apk'
@@ -283,7 +284,8 @@ try {
         Write-Host ('SHA-256: ' + $hash)
         Set-Content -LiteralPath ($apk + '.sha256') -Value $hash -Encoding ASCII
     } else {
-        & $gradle '--no-daemon' "-Dorg.gradle.java.home=$jdk" ':app:assembleDebug'
+        $env:JAVA_HOME = $jdk
+        & $gradle '--no-daemon' ':app:assembleDebug'
         if ($LASTEXITCODE -ne 0) { throw 'Compilazione debug fallita.' }
         $apk = Join-Path $root 'app\build\outputs\apk\debug\app-debug.apk'
     }
